@@ -23,29 +23,25 @@
 
 .page-content {
   flex: 1;
-  padding: 2rem clamp(1.25rem, 2.5vw, 2.5rem) 3rem;
-  max-width: 1360px;
+  padding: 20px clamp(16px, 2vw, 32px) 40px;
   width: 100%;
-  margin: 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
-/* Contextual widths: User = focused consumer experience; HR & Admin = wide operational workspace */
+/* Contextual fluid widths: User = balanced consumer width; HR & Admin = full operational workspace */
 .role-shell-user .page-content {
-  max-width: 1200px;
+  max-width: 1440px;
+  margin: 0 auto;
   font-size: 0.9375rem;
   line-height: 1.6;
 }
 
 .role-shell-hr .page-content,
 .role-shell-admin .page-content {
-  max-width: 1640px;
-}
-
-@media (min-width: 1920px) {
-  .role-shell-hr .page-content,
-  .role-shell-admin .page-content {
-    max-width: 1760px;
-  }
+  max-width: 100%;
+  margin: 0;
 }
 
 .page-content-topnav {

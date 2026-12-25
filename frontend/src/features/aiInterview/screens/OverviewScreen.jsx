@@ -90,16 +90,11 @@ function RecruiterDashboard({
 
   return (
     <div className="role-workspace hr space-y-8">
-      {/* Operational Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
-        <div>
-          <h1 className="text-[28px] font-bold tracking-tight text-[var(--text-primary)] leading-tight">
-            Tổng quan tuyển dụng
-          </h1>
-          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-            Theo dõi vị trí đang mở, hồ sơ mới và kết quả phỏng vấn cần xem xét.
-          </p>
-        </div>
+      {/* Operational Action Bar — No duplicate page title (already in Topbar) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+        <p className="text-sm text-[var(--text-secondary)]">
+          Theo dõi vị trí đang mở, hồ sơ mới và kết quả phỏng vấn cần xem xét.
+        </p>
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="outline" onClick={onOpenCandidates || onOpenReports}>
             <UsersRound size={16} /> Danh sách ứng viên
@@ -108,7 +103,7 @@ function RecruiterDashboard({
             <Plus size={16} /> Tạo vị trí tuyển dụng
           </Button>
         </div>
-      </header>
+      </div>
 
       {/* Unified Metric Strip (no repetitive bordered cards) */}
       <section className="ds-metric-strip" aria-label="Chỉ số tuyển dụng">

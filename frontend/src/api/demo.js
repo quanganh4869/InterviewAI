@@ -534,7 +534,14 @@ export function demoResponse(path, options = {}) {
         (u) => (!role || u.role === role) && `${u.name} ${u.email}`.toLowerCase().includes(search)
       )
     ),
-    "admin/interviews": page(sessions),
+    "admin/interviews": page(
+      sessions.map((s) => ({
+        ...s,
+        job_posting_title: s.job_posting?.title || s.practice_config?.target_role || null,
+        cv_document_name: docs.find((d) => d.id === s.cv_document_id)?.file_name || null,
+        overall_score: s.evaluation?.overall_score ?? null,
+      }))
+    ),
     "interview-sessions/hr": page(sessions.filter((s) => s.session_type === "official")),
     "interview-sessions/my": page(sessions.filter((s) => s.candidate_user_id === user.id)),
     "job-postings/public": page(jobs),
@@ -559,31 +566,36 @@ export function demoResponse(path, options = {}) {
 
   if (route.startsWith("job-postings/") && id) {
     data = jobs.find((j) => j.id === id);
+    if (!data) return fail("Không tìm thấy tin tuyển dụng.", 404);
   }
   if (route.startsWith("cv-jd-analysis/") && id) {
-    data = analyses.find((a) => a.id === id) || analyses[0];
+    data = analyses.find((a) => a.id === id);
+    if (!data) return fail("Không tìm thấy báo cáo phân tích CV.", 404);
   }
   const reportMatch = route.match(/^interview-sessions\/(\d+)\/report$/);
   if (reportMatch) {
     const sid = Number(reportMatch[1]);
-    const session = sessions.find((s) => s.id === sid) || sessions[0];
+    const session = sessions.find((s) => s.id === sid);
+    if (!session) return fail("Không tìm thấy phiên phỏng vấn.", 404);
     data = {
       ...session,
       session,
-      evaluation: session.evaluation || buildDemoEvaluation(session.job_posting?.title || "Công việc", 84),
+      evaluation: session.evaluation || null,
     };
   } else if (route.startsWith("interview-sessions/") && id) {
     data = sessions.find((s) => s.id === id);
+    if (!data) return fail("Không tìm thấy phiên phỏng vấn.", 404);
   }
   if (/^admin\/users\/\d+\/details$/.test(route)) {
     const account = users.find((u) => u.id === Number(route.split("/")[2]));
+    if (!account) return fail("Không tìm thấy người dùng.", 404);
     data = {
       ...account,
       user: account,
-      documents: docs.filter((d) => d.user_id === account?.id),
-      interviews: account?.id === 1 ? sessions : [],
+      documents: docs.filter((d) => d.user_id === account.id),
+      interviews: account.id === 1 ? sessions : [],
     };
   }
 
-  return data ? Response.json({ success: true, data }) : fail();
+  return data ? Response.json({ success: true, data }) : fail("Không tìm thấy tài nguyên yêu cầu.", 404);
 }

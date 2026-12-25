@@ -315,20 +315,15 @@ export default function AdminDashboardScreen() {
 
   return (
     <div className="role-workspace admin space-y-7">
-      {/* Enterprise Control Center Header — Clean, no decorative banners */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
-        <div>
-          <h1 className="text-[28px] font-bold tracking-tight text-[var(--text-primary)] leading-tight">
-            Tổng quan hệ thống
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Giám sát tài khoản, kho hồ sơ, phiên phỏng vấn và phân bổ gói dịch vụ.
-          </p>
-        </div>
+      {/* Enterprise Control Center Action Bar — No duplicate page title (already in Topbar) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+        <p className="text-sm text-[var(--text-secondary)]">
+          Giám sát tài khoản, kho hồ sơ, phiên phỏng vấn và phân bổ gói dịch vụ.
+        </p>
         <Button variant="outline" size="sm" onClick={loadDashboardData}>
           <RefreshCw size={14} /> Làm mới số liệu
         </Button>
-      </header>
+      </div>
 
       {/* Unified System Metric Strip */}
       <section className="ds-metric-strip" aria-label="Chỉ số hệ thống">

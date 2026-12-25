@@ -25,6 +25,12 @@ import {
   Select,
   StatusBadge,
 } from "../../../components/ui";
+import {
+  deriveHrReviewStatus,
+  extractSessionScore,
+  getHrReviewStatusMeta,
+  normalizeScore,
+} from "../../../utils/interviewStatus";
 
 const EMAIL_TEMPLATES = {
   nextRound: {
@@ -73,13 +79,10 @@ export function mapSessionToCandidate(session) {
     score: Math.round(ans.duration_seconds || 0),
   }));
 
-  let status = "reviewing";
-  if (session.status === "completed") {
-    const score = evalData.overall_score ?? 0;
-    status = score >= 80 ? "passed" : "pending";
-  } else if (session.status === "failed") {
-    status = "rejected";
-  }
+  const status = deriveHrReviewStatus(session);
+  const interviewScore = extractSessionScore(session);
+  const matchScore = normalizeScore(session.analysis?.overall_score ?? evalData.jd_alignment_score);
+  const communication = normalizeScore(evalData.communication_score);
 
   return {
     id: String(session.id),
@@ -88,36 +91,28 @@ export function mapSessionToCandidate(session) {
     phone: candUser.phone || "Chưa cập nhật",
     avatar: (candidateName || candidateEmail || "U").charAt(0).toUpperCase(),
     jdTitle: session.job_posting?.title || "Chưa gắn vị trí",
-    jdId: String(session.job_posting?.id || ""),
+    jdId: String(session.job_posting_id || session.job_posting?.id || ""),
     appliedAt: session.created_at ? new Date(session.created_at).toLocaleDateString("vi-VN") : "—",
     status,
-    cv: session.cv_document?.title || session.cv_document?.fileName || "CV_ung_vien.pdf",
-    interviewScore: Math.round(evalData.overall_score || 0),
-    matchScore: Math.round(session.analysis?.overall_score || evalData.jd_alignment_score || 0),
-    communication: Math.round(evalData.communication_score || 0),
-    recommendation: evalDetails.hiring_recommendation || "Cần xem xét thêm.",
-    summary: evalDetails.overall_feedback || evalDetails.executive_summary || "Chưa có nhận xét tổng quát.",
-    strengths: strengths.length ? strengths : ["Thái độ hợp tác tốt.", "Trả lời đầy đủ các câu hỏi."],
-    improvements: improvements.length ? improvements : ["Cần bổ sung thêm ví dụ thực tế.", "Nên trình bày cô đọng hơn."],
+    cv: session.cv_document?.title || session.cv_document?.fileName || "Chưa gắn hồ sơ",
+    interviewScore: interviewScore ?? 0,
+    hasScore: interviewScore !== null,
+    matchScore: matchScore ?? 0,
+    communication: communication ?? 0,
+    recommendation: evalDetails.hiring_recommendation || "Chưa có nhận xét từ AI.",
+    summary: evalDetails.overall_feedback || evalDetails.executive_summary || evalDetails.summary || "Chưa có nhận xét tổng quát.",
+    strengths: strengths.length ? strengths : [],
+    improvements: improvements.length ? improvements : [],
     transcript,
   };
 }
 
 function getStatusLabel(status) {
-  const labels = {
-    reviewing: "Đang duyệt",
-    passed: "Đạt yêu cầu",
-    pending: "Cần xem thêm",
-    rejected: "Từ chối",
-  };
-  return labels[status] || status;
+  return getHrReviewStatusMeta(status).label;
 }
 
 function getStatusTone(status) {
-  if (status === "passed") return "success";
-  if (status === "rejected") return "danger";
-  if (status === "pending") return "warning";
-  return "primary";
+  return getHrReviewStatusMeta(status).tone;
 }
 
 function averageScore(rows, key) {
@@ -449,31 +444,32 @@ export function InsightsScreen({ hrInterviewSessions = [], jdRows = [] }) {
               onClick={() => setSelectedJd("all")}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                 selectedJd === "all"
-                  ? "bg-[var(--color-primary)] text-white shadow-xs"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs"
                   : "bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
               }`}
             >
               Tất cả vị trí
-              <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${selectedJd === "all" ? "bg-white/20 text-white" : "bg-[var(--color-surface)] text-[var(--color-text)]"}`}>
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${selectedJd === "all" ? "bg-black/15" : "bg-[var(--color-surface)] text-[var(--color-text)]"}`}>
                 {REVIEW_CANDIDATES_SOURCE.length}
               </span>
             </button>
             {REVIEW_JOBS_SOURCE.map((job) => {
-              const count = REVIEW_CANDIDATES_SOURCE.filter((candidate) => candidate.jdId === job.id).length;
-              const active = selectedJd === job.id;
+              const postingKey = String(job.jobPostingId || job.id);
+              const count = REVIEW_CANDIDATES_SOURCE.filter((candidate) => candidate.jdId === postingKey).length;
+              const active = selectedJd === postingKey;
               return (
                 <button
-                  key={job.id}
+                  key={postingKey}
                   type="button"
-                  onClick={() => setSelectedJd(job.id)}
+                  onClick={() => setSelectedJd(postingKey)}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                     active
-                      ? "bg-[var(--color-primary)] text-white shadow-xs"
+                      ? "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs"
                       : "bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
                   }`}
                 >
                   {job.title}
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? "bg-white/20 text-white" : "bg-[var(--color-surface)] text-[var(--color-text)]"}`}>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? "bg-black/15" : "bg-[var(--color-surface)] text-[var(--color-text)]"}`}>
                     {count}
                   </span>
                 </button>

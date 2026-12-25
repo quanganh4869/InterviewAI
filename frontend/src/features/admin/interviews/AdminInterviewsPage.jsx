@@ -15,6 +15,11 @@ import {
 } from "../../../components/ui";
 import { authedFetch } from "../../../api/authClient";
 import { dispatchNotice } from "../../../utils/notice";
+import {
+  extractSessionJobTitle,
+  extractSessionScore,
+  getSessionStatusMeta,
+} from "../../../utils/interviewStatus";
 
 const INTERVIEW_COLUMNS = [
   { key: "id", label: "Mã Session" },
@@ -102,7 +107,7 @@ export default function AdminInterviewsPage() {
         item.id.toString().includes(query) ||
         item.candidate_name?.toLowerCase().includes(query) ||
         item.candidate_email?.toLowerCase().includes(query) ||
-        item.job_posting_title?.toLowerCase().includes(query)
+        extractSessionJobTitle(item).toLowerCase().includes(query)
     );
   }, [interviews, search]);
 
@@ -111,31 +116,9 @@ export default function AdminInterviewsPage() {
     setSearch(searchDraft);
   };
 
-  const getStatusTone = (status) => {
-    switch (status?.toLowerCase()) {
-      case "completed":
-        return "success";
-      case "processing":
-        return "warning";
-      case "pending":
-        return "neutral";
-      default:
-        return "danger";
-    }
-  };
+  const getStatusTone = (status) => getSessionStatusMeta(status).tone;
 
-  const getStatusText = (status) => {
-    switch (status?.toLowerCase()) {
-      case "completed":
-        return "Hoàn thành";
-      case "processing":
-        return "Đang đánh giá";
-      case "pending":
-        return "Đang chờ";
-      default:
-        return status || "Chưa rõ";
-    }
-  };
+  const getStatusText = (status) => getSessionStatusMeta(status).label;
 
   const totalPages = Math.ceil(total / pageSize);
 
@@ -175,8 +158,11 @@ export default function AdminInterviewsPage() {
 
           {!isLoading
             ? filteredInterviews.map((session) => {
-                const isCompleted = session.status === "completed" && session.overall_score !== null;
+                const score = extractSessionScore(session);
+                const isCompleted = session.status === "completed" && score !== null;
                 const isPractice = session.session_type === "practice";
+                const jobTitle = extractSessionJobTitle(session);
+                const statusMeta = getSessionStatusMeta(session.status);
 
                 return (
                   <tr key={session.id}>
@@ -193,43 +179,43 @@ export default function AdminInterviewsPage() {
                         </p>
                       </div>
                     </td>
-                    <td className="text-sm font-semibold text-[var(--color-text)] max-w-[200px] truncate" title={session.job_posting_title || "Luyện tập tự do"}>
-                      {session.job_posting_title || "Luyện tập tự do"}
+                    <td className="text-sm font-semibold text-[var(--color-text)] max-w-[200px] truncate" title={jobTitle}>
+                      {jobTitle}
                     </td>
-                    <td className="text-xs text-[var(--color-text-muted)] max-w-[150px] truncate" title={session.cv_document_name || "Không dùng"}>
+                    <td className="text-xs text-[var(--color-text-muted)] max-w-[150px] truncate" title={session.cv_document_name || "Không sử dụng"}>
                       {session.cv_document_name || <span className="italic text-[var(--color-text-soft)]">Không sử dụng</span>}
                     </td>
                     <td>
                       <span
-                        className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-[6px] ${
+                        className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] border ${
                           isPractice
-                            ? "bg-slate-100 text-slate-700 border border-slate-200"
-                            : "bg-indigo-50 text-indigo-700 border border-indigo-100"
+                            ? "bg-[var(--semantic-neutral-bg)] text-[var(--semantic-neutral-fg)] border-[var(--semantic-neutral-border)]"
+                            : "bg-[var(--primary-soft)] text-[var(--primary)] border-[var(--primary-border)]"
                         }`}
                       >
-                        {isPractice ? "Thực hành" : "Chính thức"}
+                        {isPractice ? "Luyện tập" : "Chính thức"}
                       </span>
                     </td>
                     <td>
-                      <StatusBadge status={session.status === "completed" ? "active" : session.status === "processing" ? "reviewing" : "applied"} tone={getStatusTone(session.status)}>
-                        {getStatusText(session.status)}
+                      <StatusBadge status={statusMeta.badgeStatus} tone={statusMeta.tone}>
+                        {statusMeta.label}
                       </StatusBadge>
                     </td>
-                    <td className="font-extrabold text-sm text-[var(--color-text)]">
-                      {session.overall_score !== null ? (
+                    <td className="font-extrabold text-sm text-[var(--color-text)] tabular-nums">
+                      {score !== null ? (
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-[6px] text-xs ${
-                            session.overall_score >= 75
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                              : session.overall_score >= 50
-                              ? "bg-amber-50 text-amber-700 border border-amber-100"
-                              : "bg-rose-50 text-rose-700 border border-rose-100"
+                          className={`inline-block px-2.5 py-0.5 rounded-[6px] text-xs border ${
+                            score >= 75
+                              ? "bg-[var(--semantic-success-bg)] text-[var(--semantic-success-fg)] border-[var(--semantic-success-border)]"
+                              : score >= 50
+                              ? "bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning-fg)] border-[var(--semantic-warning-border)]"
+                              : "bg-[var(--semantic-error-bg)] text-[var(--semantic-error-fg)] border-[var(--semantic-error-border)]"
                           }`}
                         >
-                          {Math.round(session.overall_score)}%
+                          {score}%
                         </span>
                       ) : (
-                        <span className="text-xs text-[var(--color-text-muted)] font-normal">-</span>
+                        <span className="text-xs text-[var(--color-text-muted)] font-normal">—</span>
                       )}
                     </td>
                     <td className="text-[var(--color-text-muted)] text-xs font-semibold">
@@ -240,7 +226,7 @@ export default function AdminInterviewsPage() {
                         {isCompleted ? (
                           <button
                             type="button"
-                            className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-[var(--color-border)] text-purple-600 transition-colors"
+                            className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-[var(--surface-hover)] text-[var(--primary)] transition-colors cursor-pointer"
                             title="Xem báo cáo kết quả phỏng vấn"
                             onClick={() => window.open(`/phong-van/${session.id}/ket-qua`, "_blank")}
                           >

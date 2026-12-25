@@ -267,7 +267,7 @@
 }
 
 /* ==========================================================================
-   DARK MODE ADAPTATION — Soft Dark UI & WCAG 2.2 AA Contrast
+   DARK MODE ADAPTATION — Unified Neutral Charcoal + Role Accents (WCAG 2.2 AA)
    ========================================================================== */
 .app-theme-dark {
   /* Global Semantic Colors (Dark Mode) */
@@ -287,36 +287,38 @@
   --semantic-info-fg: #a6c7f5;
   --semantic-info-border: rgba(166, 199, 245, 0.28);
 
-  --semantic-neutral-bg: #2b3039;
-  --semantic-neutral-fg: #bec6d3;
-  --semantic-neutral-border: rgba(190, 198, 211, 0.24);
+  --semantic-neutral-bg: #232831;
+  --semantic-neutral-fg: #aeb6c2;
+  --semantic-neutral-border: #303640;
 
-  /* Default Dark Role Fallback (Midnight Indigo) */
-  --background: #151722;
-  --surface: #1d2030;
-  --surface-elevated: #262a3d;
-  --surface-hover: #2a2e44;
-  --surface-secondary: #23273a;
-  --primary: #929bdf;
-  --primary-hover: #a5ace8;
-  --primary-accent: #a5ace8;
-  --primary-soft: #2d3250;
-  --primary-border: rgba(165, 172, 232, 0.36);
-  --primary-foreground: #121420;
-  --text-primary: #eef0f8;
-  --text-secondary: #b0b6cc;
-  --text-muted: #959cb5;
-  --border: #353a50;
-  --focus-ring: rgba(165, 172, 232, 0.42);
-  --sidebar-background: #191c2b;
-  --sidebar-active: #2d3250;
-  --sidebar-active-text: #c9cef9;
-  --header-background: rgba(21, 23, 34, 0.88);
-  --chart-1: #a5ace8;
-  --chart-2: #8cb49a;
+  /* Unified Neutral Charcoal Surface Hierarchy */
+  --background: #121417;
+  --surface: #1b1f26;
+  --surface-elevated: #232831;
+  --surface-hover: #262c36;
+  --surface-secondary: #1e232b;
+  --border: #303640;
+  --text-primary: #f1f3f5;
+  --text-secondary: #aeb6c2;
+  --text-muted: #929caa;
+  --sidebar-background: #171a1f;
+  --header-background: rgba(18, 20, 23, 0.9);
+
+  /* Default Role Accent (Candidate Soft Indigo) */
+  --primary: #a5a9f5;
+  --primary-hover: #b6b9f8;
+  --primary-accent: #a5a9f5;
+  --primary-soft: rgba(165, 169, 245, 0.14);
+  --primary-border: rgba(165, 169, 245, 0.34);
+  --primary-foreground: #121417;
+  --focus-ring: rgba(165, 169, 245, 0.42);
+  --sidebar-active: rgba(165, 169, 245, 0.14);
+  --sidebar-active-text: #c7c9fb;
+  --chart-1: #a5a9f5;
+  --chart-2: #8fc9b3;
   --chart-3: #e8c47d;
-  --chart-4: #a0bde3;
-  --chart-grid: rgba(176, 182, 204, 0.14);
+  --chart-4: #91b7e8;
+  --chart-grid: rgba(174, 182, 194, 0.14);
 
   --ds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
   --ds-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -328,121 +330,80 @@
 /* THEME 1 DARK: LANDING PAGE — Warm Graphite & Soft Indigo */
 .app-theme-dark [data-theme="landing"],
 .app-theme-dark .theme-landing {
-  --background: #171614;
-  --surface: #211f1c;
-  --surface-elevated: #2b2824;
-  --surface-hover: #2f2c27;
-  --surface-secondary: #272420;
-  --primary: #a5ace8;
-  --primary-hover: #b6bcef;
-  --primary-accent: #a5ace8;
-  --primary-soft: #2b2926;
-  --primary-border: rgba(165, 172, 232, 0.34);
-  --primary-foreground: #171614;
-  --text-primary: #f1eee8;
-  --text-secondary: #b5afa6;
-  --text-muted: #9d968c;
-  --border: #3b3732;
-  --focus-ring: rgba(165, 172, 232, 0.42);
-  --header-background: rgba(23, 22, 20, 0.88);
-  --chart-1: #a5ace8;
-  --chart-2: #d4b48c;
-  --chart-3: #8cb49a;
-  --chart-4: #a0bde3;
-  --chart-grid: rgba(181, 175, 166, 0.14);
+  --background: #121417;
+  --surface: #1b1f26;
+  --surface-elevated: #232831;
+  --surface-hover: #262c36;
+  --surface-secondary: #1e232b;
+  --border: #303640;
+  --primary: #a5a9f5;
+  --primary-hover: #b6b9f8;
+  --primary-accent: #a5a9f5;
+  --primary-soft: rgba(165, 169, 245, 0.14);
+  --primary-border: rgba(165, 169, 245, 0.34);
+  --primary-foreground: #121417;
+  --text-primary: #f1f3f5;
+  --text-secondary: #aeb6c2;
+  --text-muted: #929caa;
+  --focus-ring: rgba(165, 169, 245, 0.42);
+  --header-background: rgba(18, 20, 23, 0.9);
 }
 
-/* THEME 2 DARK: USER / CANDIDATE PORTAL — Midnight Indigo */
+/* THEME 2 DARK: USER / CANDIDATE PORTAL — Neutral Charcoal + Soft Indigo Accent */
 .app-theme-dark [data-role="user"],
 .app-theme-dark [data-theme="user"],
 .app-theme-dark .theme-user {
-  --background: #151722;
-  --surface: #1d2030;
-  --surface-elevated: #262a3d;
-  --surface-hover: #2a2e44;
-  --surface-secondary: #23273a;
-  --primary: #929bdf;
-  --primary-hover: #a5ace8;
-  --primary-accent: #a5ace8;
-  --primary-soft: #2d3250;
-  --primary-border: rgba(165, 172, 232, 0.36);
-  --primary-foreground: #121420;
-  --text-primary: #eef0f8;
-  --text-secondary: #b0b6cc;
-  --text-muted: #959cb5;
-  --border: #353a50;
-  --focus-ring: rgba(165, 172, 232, 0.42);
-  --sidebar-background: #191c2b;
-  --sidebar-active: #2d3250;
-  --sidebar-active-text: #c9cef9;
-  --header-background: rgba(21, 23, 34, 0.88);
-  --chart-1: #a5ace8;
-  --chart-2: #8cb49a;
+  --primary: #a5a9f5;
+  --primary-hover: #b6b9f8;
+  --primary-accent: #a5a9f5;
+  --primary-soft: rgba(165, 169, 245, 0.14);
+  --primary-border: rgba(165, 169, 245, 0.34);
+  --primary-foreground: #121417;
+  --focus-ring: rgba(165, 169, 245, 0.42);
+  --sidebar-active: rgba(165, 169, 245, 0.14);
+  --sidebar-active-text: #c7c9fb;
+  --chart-1: #a5a9f5;
+  --chart-2: #8fc9b3;
   --chart-3: #e8c47d;
-  --chart-4: #a0bde3;
-  --chart-grid: rgba(176, 182, 204, 0.14);
+  --chart-4: #91b7e8;
 }
 
-/* THEME 3 DARK: HR / RECRUITER PORTAL — Dark Sage */
+/* THEME 3 DARK: HR / RECRUITER PORTAL — Neutral Charcoal + Sage Green Accent */
 .app-theme-dark [data-role="hr"],
 .app-theme-dark [data-theme="hr"],
 .app-theme-dark .theme-hr {
-  --background: #151c18;
-  --surface: #1d2721;
-  --surface-elevated: #28342c;
-  --surface-hover: #2b3930;
-  --surface-secondary: #232f28;
-  --primary: #8cb49a;
-  --primary-hover: #a3c4ae;
-  --primary-accent: #a3c4ae;
-  --primary-soft: #2c4034;
-  --primary-border: rgba(163, 196, 174, 0.36);
-  --primary-foreground: #111814;
-  --text-primary: #eaf2ec;
-  --text-secondary: #adbcb2;
-  --text-muted: #90a397;
-  --border: #36463c;
-  --focus-ring: rgba(163, 196, 174, 0.42);
-  --sidebar-background: #18211c;
-  --sidebar-active: #2c4034;
-  --sidebar-active-text: #cbe3d3;
-  --header-background: rgba(21, 28, 24, 0.88);
-  --chart-1: #a3c4ae;
-  --chart-2: #a0bde3;
+  --primary: #8fc9b3;
+  --primary-hover: #a4d5c3;
+  --primary-accent: #8fc9b3;
+  --primary-soft: rgba(143, 201, 179, 0.14);
+  --primary-border: rgba(143, 201, 179, 0.34);
+  --primary-foreground: #121417;
+  --focus-ring: rgba(143, 201, 179, 0.42);
+  --sidebar-active: rgba(143, 201, 179, 0.14);
+  --sidebar-active-text: #bce2d3;
+  --chart-1: #8fc9b3;
+  --chart-2: #91b7e8;
   --chart-3: #e8c47d;
-  --chart-4: #a5ace8;
-  --chart-grid: rgba(173, 188, 178, 0.14);
+  --chart-4: #a5a9f5;
 }
 
-/* THEME 4 DARK: ADMIN PORTAL — Dark Slate & Powder Blue */
+/* THEME 4 DARK: ADMIN PORTAL — Neutral Charcoal + Slate Blue Accent */
 .app-theme-dark [data-role="admin"],
 .app-theme-dark [data-theme="admin"],
 .app-theme-dark .theme-admin {
-  --background: #141a23;
-  --surface: #1c2531;
-  --surface-elevated: #263242;
-  --surface-hover: #2a3749;
-  --surface-secondary: #222c3b;
-  --primary: #8eafd9;
-  --primary-hover: #a0bde3;
-  --primary-accent: #a0bde3;
-  --primary-soft: #293c53;
-  --primary-border: rgba(160, 189, 227, 0.36);
-  --primary-foreground: #10161f;
-  --text-primary: #eaf0f8;
-  --text-secondary: #aab9cc;
-  --text-muted: #8fa2ba;
-  --border: #36465a;
-  --focus-ring: rgba(160, 189, 227, 0.42);
-  --sidebar-background: #17202b;
-  --sidebar-active: #293c53;
-  --sidebar-active-text: #c6dcf5;
-  --header-background: rgba(20, 26, 35, 0.88);
-  --chart-1: #a0bde3;
-  --chart-2: #a3c4ae;
-  --chart-3: #a5ace8;
+  --primary: #91b7e8;
+  --primary-hover: #a7c6ee;
+  --primary-accent: #91b7e8;
+  --primary-soft: rgba(145, 183, 232, 0.14);
+  --primary-border: rgba(145, 183, 232, 0.34);
+  --primary-foreground: #121417;
+  --focus-ring: rgba(145, 183, 232, 0.42);
+  --sidebar-active: rgba(145, 183, 232, 0.14);
+  --sidebar-active-text: #bfd7f4;
+  --chart-1: #91b7e8;
+  --chart-2: #8fc9b3;
+  --chart-3: #a5a9f5;
   --chart-4: #e8c47d;
-  --chart-grid: rgba(170, 185, 204, 0.14);
 }
 
 /* Neutral Studio Palette for 3D / Live Interview Room */

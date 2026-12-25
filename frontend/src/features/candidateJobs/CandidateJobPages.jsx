@@ -41,6 +41,7 @@ import {
   fetchPublicJobPostings,
   uploadCvDocument,
 } from "../../api";
+import { matchesWorkFilter } from "../../utils/interviewStatus";
 
 function field(value, fallback = "Chưa cập nhật") {
   return value ? String(value) : fallback;
@@ -174,14 +175,10 @@ export function CandidateJobsPage() {
   const filteredJobs = useMemo(() => {
     const q = query.trim().toLowerCase();
     return jobs.filter((job) => {
-      const matchWork =
-        workFilter === "all" ||
-        String(job.work_type || "")
-          .toLowerCase()
-          .includes(workFilter);
+      const matchWork = matchesWorkFilter(job, workFilter);
       const matchQuery =
         !q ||
-        `${job.title || ""} ${job.company || ""} ${job.location || ""} ${job.level || ""}`
+        `${job.title || ""} ${job.company || ""} ${job.location || ""} ${job.level || ""} ${job.work_type || ""}`
           .toLowerCase()
           .includes(q);
       return matchWork && matchQuery;
@@ -200,7 +197,7 @@ export function CandidateJobsPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "all", label: `Tất cả (${jobs.length})` },
-            { id: "full-time", label: "Full-time" },
+            { id: "full-time", label: "Toàn thời gian" },
             { id: "hybrid", label: "Hybrid" },
             { id: "remote", label: "Remote" },
           ].map((pill) => (
@@ -210,7 +207,7 @@ export function CandidateJobsPage() {
               onClick={() => setWorkFilter(pill.id)}
               className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                 workFilter === pill.id
-                  ? "bg-[var(--color-primary)] text-white shadow-xs"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs"
                   : "bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
               }`}
             >

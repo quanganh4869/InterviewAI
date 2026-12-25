@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useUser } from "../../features/UserContext";
 import { chatWithAssistant } from "../../api/assistant";
 import { getAccessToken } from "../../utils/authSession";
+import { isInterviewRoomPath } from "../../utils/interviewStatus";
 import { 
   MessageCircle, 
   X, 
@@ -83,15 +84,16 @@ export function ChatbotWidget() {
   const [inputVal, setInputVal] = useState("");
   const [loading, setLoading] = useState(false);
   const [hasNewMessage, setHasNewMessage] = useState(false);
-  
+  const [confirmClear, setConfirmClear] = useState(false);
+
   const chatEndRef = useRef(null);
   const inputRef = useRef(null);
 
   const token = getAccessToken();
   const userName = user?.name || "bạn";
 
-  // Visibility constraints (loading, interviews, login, onboarding, landing)
-  const isInterviewRoom = location.pathname.includes("/phong");
+  // Exact visibility constraints (hide only in live interview rooms, auth, onboarding, landing)
+  const isInterviewRoom = isInterviewRoomPath(location.pathname);
   const isAuthPage = location.pathname === "/login" || location.pathname === "/google-callback";
   const isOnboarding = location.pathname === "/onboarding";
   const isRootLanding = location.pathname === "/";
@@ -177,8 +179,6 @@ export function ChatbotWidget() {
       setLoading(false);
     }
   };
-
-  const [confirmClear, setConfirmClear] = useState(false);
 
   const handleClear = () => {
     setConfirmClear(true);
