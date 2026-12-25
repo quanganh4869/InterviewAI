@@ -27,6 +27,11 @@ import ProductPage from "./pages/ProductPage";
 import UserProfilePage from "./pages/UserProfilePage";
 import DesignSystemPreviewPage from "./pages/DesignSystemPreviewPage";
 import PersonalizedInterviewPage from "./pages/PersonalizedInterviewPage";
+import SavedJobsPage from "./pages/SavedJobsPage";
+import CandidateCompetencyProfilePage from "./pages/CandidateCompetencyProfilePage";
+import HrPipelinePage from "./pages/HrPipelinePage";
+import HrEmailTemplatesPage from "./pages/HrEmailTemplatesPage";
+import AdminIndustriesPage from "./pages/AdminIndustriesPage";
 import { UserProvider, useUser } from "./features/UserContext";
 import { NoticeModal, ChatbotWidget } from "./components/ui";
 import { AppErrorBoundary } from "./components/ui/AppErrorBoundary";
@@ -259,6 +264,46 @@ export default function App() {
             element={
               <RequireAuth allowedRoles={["user", "hr", "admin"]}>
                 <InterviewSessionDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/industries"
+            element={
+              <RequireAuth allowedRoles={["admin"]}>
+                <AdminIndustriesPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/hr/pipeline"
+            element={
+              <RequireAuth allowedRoles={["hr"]}>
+                <HrPipelinePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/hr/email-templates"
+            element={
+              <RequireAuth allowedRoles={["hr"]}>
+                <HrEmailTemplatesPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/viec-lam-da-luu"
+            element={
+              <RequireAuth allowedRoles={["user", "admin"]}>
+                <SavedJobsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/ho-so-nang-luc"
+            element={
+              <RequireAuth allowedRoles={["user", "admin"]}>
+                <CandidateCompetencyProfilePage />
               </RequireAuth>
             }
           />

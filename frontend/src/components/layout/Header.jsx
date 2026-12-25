@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, LogOut, Moon, Sun, User } from "lucide-react";
 import { RoleBadge } from "../ui";
 import { MENU_BY_ROLE, isNavPathActive } from "./Sidebar";
+import { CommandPalette } from "./CommandPalette";
 import { useUser } from "../../features/UserContext";
 import { fetchNotifications, markAllNotificationsRead, markNotificationRead } from "../../api";
 import { dispatchNotice } from "../../utils/notice";
@@ -26,10 +27,15 @@ function getPageTitle(location, role) {
   const isAdmin = normalizedRole.includes("admin");
 
   if (location.pathname === "/admin/users") return "Quản lý người dùng";
-  if (location.pathname === "/admin/documents") return "Hồ sơ & Mô tả công việc";
+  if (location.pathname === "/admin/documents") return "Tài liệu CV & JD";
+  if (location.pathname === "/admin/industries") return "Danh mục ngành nghề";
   if (location.pathname === "/admin/interviews") return "Phiên phỏng vấn";
   if (location.pathname === "/admin/plans") return "Gói dịch vụ";
-  if (location.pathname === "/viec-lam") return "Công việc & Luyện phỏng vấn";
+  if (location.pathname === "/hr/pipeline") return "Quy trình tuyển dụng";
+  if (location.pathname === "/hr/email-templates") return "Mẫu email tuyển dụng";
+  if (location.pathname === "/viec-lam") return "Tìm việc làm";
+  if (location.pathname === "/viec-lam-da-luu") return "Việc làm đã lưu";
+  if (location.pathname === "/ho-so-nang-luc") return "Hồ sơ năng lực";
   if (location.pathname.includes("/so-sanh-cv")) return "Mức độ phù hợp với công việc";
   if (location.pathname.startsWith("/viec-lam/")) return "Chi tiết công việc";
   if (location.pathname.startsWith("/bao-cao-cv-jd/")) return "Phân tích mức độ phù hợp";
@@ -192,6 +198,7 @@ const Header = ({ layoutMode = "sidebar" }) => {
         ) : null}
 
         <div className="header-right" ref={headerRightRef}>
+          <CommandPalette />
           {demoEnabled && (
             <select
               className="demo-switch"

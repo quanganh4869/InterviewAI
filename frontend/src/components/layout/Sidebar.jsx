@@ -1,147 +1,176 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import {
-  BriefcaseBusiness,
-  FileText,
-  FolderKanban,
-  History,
-  LayoutDashboard,
-  ShieldCheck,
-  Sparkles,
-  UsersRound,
-  Video,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useUser } from "../../features/UserContext";
+import {
+  WORKSPACE_META,
+  getFlatNavigationForRole,
+  getNavigationGroupsForRole,
+  isNavItemActive,
+  normalizeRoleKey,
+} from "../../config/navigationRegistry";
 import "./Sidebar.css";
 
-export const MENU_GROUPS_BY_ROLE = {
-  admin: [
-    {
-      title: "Giám sát",
-      items: [
-        { path: "/dashboard", label: "Tổng quan hệ thống", icon: LayoutDashboard },
-        { path: "/admin/interviews", label: "Phiên phỏng vấn", icon: Video },
-      ],
-    },
-    {
-      title: "Quản trị dữ liệu",
-      items: [
-        { path: "/admin/users", label: "Người dùng", icon: ShieldCheck },
-        { path: "/admin/documents", label: "Hồ sơ & Mô tả công việc", icon: FolderKanban },
-        { path: "/admin/plans", label: "Gói dịch vụ", icon: Sparkles },
-      ],
-    },
-  ],
-  hr: [
-    {
-      title: "Quy trình tuyển dụng",
-      items: [
-        { path: "/dashboard", label: "Tổng quan tuyển dụng", icon: LayoutDashboard },
-        { path: "/dashboard?screen=profileCv", label: "Vị trí tuyển dụng", icon: FileText },
-        { path: "/dashboard?screen=insights", label: "Danh sách ứng viên", icon: UsersRound },
-        { path: "/dashboard?screen=interviewHistory", label: "Lịch sử phỏng vấn", icon: History },
-      ],
-    },
-  ],
-  user: [
-    {
-      title: "Chuẩn bị phỏng vấn",
-      items: [
-        { path: "/dashboard", label: "Trang chủ", icon: LayoutDashboard },
-        { path: "/luyen-phong-van", label: "Luyện phỏng vấn", icon: Video },
-        { path: "/viec-lam", label: "Việc làm & Ứng tuyển", icon: BriefcaseBusiness },
-        { path: "/dashboard?screen=profileCv", label: "Hồ sơ nghề nghiệp", icon: FolderKanban },
-      ],
-    },
-    {
-      title: "Theo dõi tiến bộ",
-      items: [
-        { path: "/dashboard?screen=interviewHistory", label: "Kết quả phỏng vấn", icon: History },
-        { path: "/dashboard?screen=servicePlans", label: "Gói dịch vụ", icon: Sparkles },
-      ],
-    },
-  ],
-};
+const SIDEBAR_COLLAPSED_KEY = "aiia-sidebar-collapsed";
+const SIDEBAR_GROUPS_KEY = "aiia-sidebar-groups";
 
+// Legacy exports kept for backward compatibility with existing imports
 export const MENU_BY_ROLE = {
-  admin: MENU_GROUPS_BY_ROLE.admin.flatMap((g) => g.items),
-  hr: MENU_GROUPS_BY_ROLE.hr.flatMap((g) => g.items),
-  user: MENU_GROUPS_BY_ROLE.user.flatMap((g) => g.items),
+  admin: getFlatNavigationForRole("admin"),
+  hr: getFlatNavigationForRole("hr"),
+  user: getFlatNavigationForRole("user"),
 };
 
-export function getRoleKey(role) {
-  const normalized = String(role || "").toLowerCase();
-  if (normalized.includes("admin")) return "admin";
-  if (normalized.includes("hr") || normalized.includes("recruiter")) return "hr";
-  return "user";
+export const getRoleKey = normalizeRoleKey;
+export const isNavPathActive = isNavItemActive;
+
+function readCollapsedState() {
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
-export function isNavPathActive(path, location) {
-  const currentPath = location.pathname;
-  const currentParams = new URLSearchParams(location.search);
-  const [itemPath, itemQuery = ""] = String(path).split("?");
-
-  if (
-    itemPath === "/viec-lam" &&
-    (currentPath.startsWith("/viec-lam") ||
-      currentPath.startsWith("/bao-cao-cv-jd") ||
-      currentPath.startsWith("/luyen-tap"))
-  ) {
-    return true;
+function readGroupStates() {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_GROUPS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
   }
-  if (itemPath !== currentPath) return false;
-  if (!itemQuery && itemPath.startsWith("/admin")) return true;
-
-  const itemParams = new URLSearchParams(itemQuery);
-  const itemScreen = itemParams.get("screen");
-  if (currentPath.startsWith("/dashboard/candidates") && itemScreen === "insights") {
-    return true;
-  }
-  const currentScreen = currentParams.get("screen") || "overview";
-  if (!itemScreen) return currentScreen === "overview";
-  return currentScreen === itemScreen;
 }
 
 const Sidebar = () => {
   const location = useLocation();
   const { user } = useUser();
-  const roleKey = getRoleKey(user?.role);
-  const menuGroups = MENU_GROUPS_BY_ROLE[roleKey] || MENU_GROUPS_BY_ROLE.user;
-  const workspaceSubtitle =
-    roleKey === "admin"
-      ? "Quản trị hệ thống"
-      : roleKey === "hr"
-        ? "Không gian tuyển dụng"
-        : "Chuẩn bị phỏng vấn";
+  const roleKey = normalizeRoleKey(user?.role);
+  const menuGroups = getNavigationGroupsForRole(roleKey);
+  const workspaceMeta = WORKSPACE_META[roleKey] || WORKSPACE_META.user;
+
+  const [collapsed, setCollapsed] = useState(readCollapsedState);
+  const [groupOpenMap, setGroupOpenMap] = useState(readGroupStates);
+
+  // Auto-expand the group containing the active route
+  useEffect(() => {
+    const activeGroup = menuGroups.find((g) =>
+      g.items.some((item) => isNavItemActive(item.path, location))
+    );
+    if (activeGroup && groupOpenMap[activeGroup.id] === false) {
+      setGroupOpenMap((prev) => {
+        const next = { ...prev, [activeGroup.id]: true };
+        try {
+          window.localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
+  }, [location.pathname, location.search, roleKey]);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleGroup = (groupId) => {
+    setGroupOpenMap((prev) => {
+      const current = prev[groupId] !== false;
+      const next = { ...prev, [groupId]: !current };
+      try {
+        window.localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   return (
-    <aside className={`sidebar-modern role-${roleKey}`}>
+    <aside
+      className={`sidebar-modern role-${roleKey} ${collapsed ? "is-collapsed" : ""}`}
+      aria-label="Thanh điều hướng"
+    >
       <div className="sidebar-header">
-        <Link to="/dashboard" className="brand-link">
-          <div className="brand-logo" aria-hidden="true">AI</div>
-          <div className="brand-text-group">
-            <span className="brand-name">Interview AI</span>
-            <span className="brand-workspace-label">{workspaceSubtitle}</span>
+        <Link
+          to={workspaceMeta.homePath}
+          className="brand-link"
+          title={collapsed ? `Interview AI — ${workspaceMeta.label}` : undefined}
+        >
+          <div className="brand-logo" aria-hidden="true">
+            AI
           </div>
+          {!collapsed && (
+            <div className="brand-text-group">
+              <span className="brand-name">Interview AI</span>
+              <span className="brand-workspace-label">{workspaceMeta.label}</span>
+            </div>
+          )}
         </Link>
+
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className="sidebar-collapse-btn"
+          aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
+          title={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}
+        >
+          {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+        </button>
       </div>
 
       <nav className="sidebar-nav" aria-label="Điều hướng chính">
-        {menuGroups.map((group) => (
-          <div key={group.title} className="sidebar-group">
-            <span className="sidebar-group-title">{group.title}</span>
-            {group.items.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`nav-item ${isNavPathActive(item.path, location) ? "active" : ""}`}
-              >
-                <item.icon className="nav-icon" size={18} />
-                <span className="nav-label">{item.label}</span>
-              </Link>
-            ))}
-          </div>
-        ))}
+        {menuGroups.map((group) => {
+          const isOpen = collapsed || !group.collapsible || groupOpenMap[group.id] !== false;
+          return (
+            <div key={group.id} className="sidebar-group">
+              {!collapsed && (
+                group.collapsible ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.id)}
+                    className="sidebar-group-toggle"
+                    aria-expanded={isOpen}
+                  >
+                    <span className="sidebar-group-title">{group.title}</span>
+                    {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </button>
+                ) : (
+                  <span className="sidebar-group-title static">{group.title}</span>
+                )
+              )}
+
+              {isOpen && (
+                <div className="sidebar-group-items">
+                  {group.items.map((item) => {
+                    const active = isNavItemActive(item.path, location);
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        className={`nav-item ${active ? "active" : ""}`}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={active ? "page" : undefined}
+                      >
+                        <Icon className="nav-icon" size={18} />
+                        {!collapsed && <span className="nav-label">{item.label}</span>}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
     </aside>
   );
