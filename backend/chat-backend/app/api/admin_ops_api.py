@@ -24,8 +24,12 @@ class IpRuleCreateRequest(BaseModel):
 
 
 class MaintenanceUpdateRequest(BaseModel):
-    enabled: bool
-    message: str | None = Field(default=None, max_length=255)
+    enabled: bool | None = None
+    announcement_active: bool | None = None
+    message: str | None = Field(default=None, max_length=500)
+    scheduled_start: str | None = Field(default=None, max_length=64)
+    scheduled_end: str | None = Field(default=None, max_length=64)
+    clear_schedule: bool = False
 
 
 class FeatureFlagUpdateRequest(BaseModel):
@@ -136,18 +140,42 @@ async def get_audit_logs(
     return ApiResponse.success(data=ops_telemetry.list_audit_logs(page=page, page_size=page_size))
 
 
+@router.get("/maintenance/status")
+@api_version(1, 0)
+async def get_public_maintenance_status():
+    """Public/user-readable endpoint returning current maintenance banner and schedule."""
+    state = ops_telemetry.get_maintenance()
+    return ApiResponse.success(
+        data={
+            "enabled": state.get("enabled", False),
+            "announcement_active": state.get("announcement_active", False),
+            "message": state.get("message"),
+            "scheduled_start": state.get("scheduled_start"),
+            "scheduled_end": state.get("scheduled_end"),
+            "updated_at": state.get("updated_at"),
+        }
+    )
+
+
 @router.post("/maintenance")
 @api_version(1, 0)
 async def update_maintenance(
     admin_user: AdminDep,
     payload: MaintenanceUpdateRequest,
 ):
-    state = ops_telemetry.set_maintenance(
-        enabled=payload.enabled,
-        message=payload.message,
-        actor=getattr(admin_user, "email", "admin"),
-    )
-    return ApiResponse.success(data=state)
+    try:
+        state = ops_telemetry.set_maintenance(
+            enabled=payload.enabled,
+            announcement_active=payload.announcement_active,
+            message=payload.message,
+            scheduled_start=payload.scheduled_start,
+            scheduled_end=payload.scheduled_end,
+            clear_schedule=payload.clear_schedule,
+            actor=getattr(admin_user, "email", "admin"),
+        )
+        return ApiResponse.success(data=state)
+    except ValueError as exc:
+        return ApiResponse.error(message=str(exc), status_code=400)
 
 
 @router.post("/feature-flags")

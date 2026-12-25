@@ -316,8 +316,41 @@ function page(items) {
   return { items, total: items.length, page: 1, page_size: 20, unread_count: 0 };
 }
 
+const MAINTENANCE_STORAGE_KEY = "interviewai_maintenance_notice";
+
+function loadPersistedMaintenance() {
+  const fallback = {
+    enabled: false,
+    announcement_active: false,
+    message: "Hệ thống đang bảo trì định kỳ. Vui lòng quay lại sau ít phút.",
+    scheduled_start: null,
+    scheduled_end: null,
+    updated_at: null,
+    updated_by: null,
+  };
+  if (typeof localStorage === "undefined") return fallback;
+  try {
+    const raw = localStorage.getItem(MAINTENANCE_STORAGE_KEY);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function savePersistedMaintenance(state) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(MAINTENANCE_STORAGE_KEY, JSON.stringify(state));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("maintenance-notice-updated", { detail: state }));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 const demoOps = {
-  maintenance: { enabled: false, message: "Hệ thống đang bảo trì định kỳ.", updated_at: null, updated_by: null },
+  maintenance: loadPersistedMaintenance(),
   feature_flags: { personalized_interview_v2: true, ai_3d_interviewer: true, public_job_board: true },
   ip_rules: [],
   audit_logs: [],
@@ -403,17 +436,53 @@ export function demoResponse(path, options = {}) {
     }
 
     if (route === "admin/ops/maintenance") {
+      const start = payload.clear_schedule
+        ? null
+        : payload.scheduled_start !== undefined
+          ? payload.scheduled_start || null
+          : demoOps.maintenance.scheduled_start;
+      const end = payload.clear_schedule
+        ? null
+        : payload.scheduled_end !== undefined
+          ? payload.scheduled_end || null
+          : demoOps.maintenance.scheduled_end;
+
+      if (start && end && new Date(end).getTime() <= new Date(start).getTime()) {
+        return fail("Thời gian dự kiến hoàn thành phải sau thời gian bắt đầu.", 400);
+      }
+
       demoOps.maintenance = {
         ...demoOps.maintenance,
-        enabled: Boolean(payload.enabled),
+        enabled: payload.enabled !== undefined ? Boolean(payload.enabled) : demoOps.maintenance.enabled,
+        announcement_active:
+          payload.announcement_active !== undefined
+            ? Boolean(payload.announcement_active)
+            : demoOps.maintenance.announcement_active,
+        message:
+          typeof payload.message === "string" && payload.message.trim()
+            ? payload.message.trim()
+            : demoOps.maintenance.message,
+        scheduled_start: start,
+        scheduled_end: end,
         updated_at: new Date().toISOString(),
         updated_by: user.email,
       };
+      savePersistedMaintenance(demoOps.maintenance);
+
+      const action =
+        payload.announcement_active === true && payload.enabled === undefined
+          ? "announce_maintenance"
+          : payload.announcement_active === false && payload.enabled === undefined
+            ? "clear_maintenance_announcement"
+            : demoOps.maintenance.enabled
+              ? "enable_maintenance"
+              : "disable_maintenance";
+
       demoOps.audit_logs.unshift({
         id: Math.random().toString(36).slice(2, 10),
         timestamp: new Date().toISOString(),
         actor: user.email,
-        action: payload.enabled ? "enable_maintenance" : "disable_maintenance",
+        action,
         target: "system",
         reason: demoOps.maintenance.message,
         result: "success",
@@ -679,6 +748,14 @@ export function demoResponse(path, options = {}) {
     "job-postings/hr": page(jobs),
     "cv-jd-analysis/history": page(analyses),
     notifications: page([]),
+    "admin/ops/maintenance/status": {
+      enabled: demoOps.maintenance.enabled,
+      announcement_active: demoOps.maintenance.announcement_active,
+      message: demoOps.maintenance.message,
+      scheduled_start: demoOps.maintenance.scheduled_start,
+      scheduled_end: demoOps.maintenance.scheduled_end,
+      updated_at: demoOps.maintenance.updated_at,
+    },
     "admin/ops/overview": {
       window: url.searchParams.get("window") || "1h",
       updated_at: new Date().toISOString(),

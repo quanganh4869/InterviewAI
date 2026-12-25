@@ -81,7 +81,10 @@ class OpsTelemetryStore:
         self._ip_stats: dict[str, dict[str, Any]] = {}
         self._maintenance: dict[str, Any] = {
             "enabled": False,
+            "announcement_active": False,
             "message": "Hệ thống đang bảo trì định kỳ. Vui lòng quay lại sau ít phút.",
+            "scheduled_start": None,
+            "scheduled_end": None,
             "updated_at": None,
             "updated_by": None,
         }
@@ -298,20 +301,66 @@ class OpsTelemetryStore:
         with self._lock:
             return dict(self._maintenance)
 
-    def set_maintenance(self, enabled: bool, message: str | None, actor: str) -> dict[str, Any]:
+    def set_maintenance(
+        self,
+        *,
+        enabled: bool | None = None,
+        announcement_active: bool | None = None,
+        message: str | None = None,
+        scheduled_start: str | None = None,
+        scheduled_end: str | None = None,
+        clear_schedule: bool = False,
+        actor: str = "admin",
+    ) -> dict[str, Any]:
+        if scheduled_start and scheduled_end:
+            try:
+                start_dt = datetime.fromisoformat(scheduled_start.replace("Z", "+00:00"))
+                end_dt = datetime.fromisoformat(scheduled_end.replace("Z", "+00:00"))
+                if end_dt <= start_dt:
+                    raise ValueError("Thời gian dự kiến hoàn thành phải sau thời gian bắt đầu.")
+            except ValueError as exc:
+                if "phải sau" in str(exc):
+                    raise
+                raise ValueError("Định dạng thời gian bảo trì không hợp lệ.") from exc
+
         with self._lock:
-            self._maintenance["enabled"] = bool(enabled)
+            if enabled is not None:
+                self._maintenance["enabled"] = bool(enabled)
+            if announcement_active is not None:
+                self._maintenance["announcement_active"] = bool(announcement_active)
             if message is not None and message.strip():
                 self._maintenance["message"] = message.strip()
+            if clear_schedule:
+                self._maintenance["scheduled_start"] = None
+                self._maintenance["scheduled_end"] = None
+            else:
+                if scheduled_start is not None:
+                    self._maintenance["scheduled_start"] = scheduled_start.strip() or None
+                if scheduled_end is not None:
+                    self._maintenance["scheduled_end"] = scheduled_end.strip() or None
             self._maintenance["updated_at"] = _iso_now()
             self._maintenance["updated_by"] = actor
             snapshot = dict(self._maintenance)
+
+        if announcement_active is True and enabled is None:
+            action_name = "announce_maintenance"
+        elif announcement_active is False and enabled is None:
+            action_name = "clear_maintenance_announcement"
+        else:
+            action_name = "enable_maintenance" if snapshot["enabled"] else "disable_maintenance"
+
         self.record_audit(
             actor=actor,
-            action="enable_maintenance" if enabled else "disable_maintenance",
+            action=action_name,
             target="system",
             reason=snapshot["message"],
             result="success",
+            metadata={
+                "enabled": snapshot["enabled"],
+                "announcement_active": snapshot["announcement_active"],
+                "scheduled_start": snapshot["scheduled_start"],
+                "scheduled_end": snapshot["scheduled_end"],
+            },
         )
         return snapshot
 

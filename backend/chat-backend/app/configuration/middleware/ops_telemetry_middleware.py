@@ -66,6 +66,8 @@ class OpsTelemetryMiddleware(BaseHTTPMiddleware):
                 content={
                     "success": False,
                     "message": maintenance.get("message") or "Hệ thống đang bảo trì.",
+                    "scheduled_start": maintenance.get("scheduled_start"),
+                    "scheduled_end": maintenance.get("scheduled_end"),
                     "request_id": request_id,
                 },
                 headers={"X-Request-ID": request_id},

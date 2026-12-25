@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import MaintenanceBanner from "./MaintenanceBanner";
 import { useUser } from "../../features/UserContext";
 import "./MainLayout.css";
 
@@ -30,6 +31,7 @@ const MainLayout = ({ children }) => {
       <Sidebar />
       <div className="main-content-wrapper">
         <Header layoutMode="sidebar" />
+        <MaintenanceBanner />
         <motion.main
           key={routeKey}
           className="page-content"

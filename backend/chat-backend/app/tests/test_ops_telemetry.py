@@ -99,3 +99,34 @@ def test_telemetry_metrics_and_log_filtering_never_store_secrets():
     assert "password" not in audit["metadata"]
     assert "api_key" not in audit["metadata"]
     assert audit["metadata"]["safe"] == "ok"
+
+
+def test_maintenance_announcement_schedule_validation_and_audit():
+    store = OpsTelemetryStore()
+
+    # End time before start time must be rejected
+    with pytest.raises(ValueError, match="phải sau"):
+        store.set_maintenance(
+            announcement_active=True,
+            message="Nâng cấp CSDL",
+            scheduled_start="2026-12-26T22:00:00+07:00",
+            scheduled_end="2026-12-26T21:00:00+07:00",
+            actor="admin@example.test",
+        )
+
+    # Valid scheduled maintenance announcement (without blocking HTTP 503 yet)
+    state = store.set_maintenance(
+        announcement_active=True,
+        message="Hệ thống sẽ nâng cấp máy chủ AI định kỳ.",
+        scheduled_start="2026-12-26T22:00:00+07:00",
+        scheduled_end="2026-12-26T23:30:00+07:00",
+        actor="admin@example.test",
+    )
+    assert state["enabled"] is False
+    assert state["announcement_active"] is True
+    assert state["scheduled_start"] == "2026-12-26T22:00:00+07:00"
+    assert state["scheduled_end"] == "2026-12-26T23:30:00+07:00"
+
+    audits = store.list_audit_logs()["items"]
+    assert audits[0]["action"] == "announce_maintenance"
+    assert audits[0]["metadata"]["scheduled_end"] == "2026-12-26T23:30:00+07:00"
