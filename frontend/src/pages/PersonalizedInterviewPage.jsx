@@ -1,15 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Activity,
   Award,
-  BarChart3,
-  BookOpen,
   BriefcaseBusiness,
   Building2,
   Calculator,
   Car,
-  Check,
   Compass,
   Cpu,
   Code2,
@@ -94,15 +90,6 @@ const INDUSTRY_ICONS = {
   other: Sparkles,
 };
 
-const MODAL_STEPS = [
-  { id: 1, title: "Vị trí" },
-  { id: 2, title: "Hồ sơ" },
-  { id: 3, title: "Cấp độ" },
-  { id: 4, title: "Trọng tâm" },
-  { id: 5, title: "Thời lượng" },
-  { id: 6, title: "Xác nhận" },
-];
-
 export default function PersonalizedInterviewPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -110,42 +97,37 @@ export default function PersonalizedInterviewPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(Boolean(initialRole));
-  const [modalStep, setModalStep] = useState(initialRole ? 2 : 1);
   const [activeIndustryId, setActiveIndustryId] = useState(() =>
     initialRole ? findIndustryByRoleTitle(initialRole).id : INDUSTRIES[0].id
   );
   const [roleTitle, setRoleTitle] = useState(initialRole);
-  const [customRoleInput, setCustomRoleInput] = useState("");
 
-  // Step 2: Data sources (CV optional)
+  // Single unified form state
   const [cvDocuments, setCvDocuments] = useState([]);
   const [selectedCvId, setSelectedCvId] = useState("");
   const [manualSkills, setManualSkills] = useState("");
   const [manualExperience, setManualExperience] = useState("");
   const [customJdText, setCustomJdText] = useState("");
-
-  // Step 3-5
   const [experienceLevel, setExperienceLevel] = useState("junior");
   const [focusAreas, setFocusAreas] = useState(["comprehensive"]);
   const [presetId, setPresetId] = useState("standard");
   const [language, setLanguage] = useState("vi");
-  const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Unsaved-input guard & modal confirmation
+  // Unsaved-input guard & submit lock
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const submitLockRef = useRef(false);
 
   const hasUnsavedInput = useMemo(() => {
-    if (!modalOpen || modalStep < 2) return false;
+    if (!modalOpen) return false;
     return Boolean(
       manualSkills.trim() ||
         manualExperience.trim() ||
         customJdText.trim() ||
-        modalStep > 2
+        (activeIndustryId === "other" && roleTitle.trim())
     );
-  }, [modalOpen, modalStep, manualSkills, manualExperience, customJdText]);
+  }, [modalOpen, manualSkills, manualExperience, customJdText, activeIndustryId, roleTitle]);
 
   useEffect(() => {
     if (!hasUnsavedInput || isSubmitting) return undefined;
@@ -156,15 +138,6 @@ export default function PersonalizedInterviewPage() {
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [hasUnsavedInput, isSubmitting]);
-
-  useEffect(() => {
-    if (!modalOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") requestCloseModal();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  });
 
   useEffect(() => {
     let mounted = true;
@@ -218,7 +191,7 @@ export default function PersonalizedInterviewPage() {
       .filter(Boolean);
     return buildInterviewContextSnapshot({
       industryId: activeIndustry?.id,
-      roleTitle: roleTitle || customRoleInput,
+      roleTitle,
       experienceLevel,
       focusAreas,
       cvFileName: selectedCv?.file_name || selectedCv?.name || "",
@@ -231,7 +204,6 @@ export default function PersonalizedInterviewPage() {
   }, [
     activeIndustry,
     roleTitle,
-    customRoleInput,
     experienceLevel,
     focusAreas,
     selectedCv,
@@ -244,10 +216,9 @@ export default function PersonalizedInterviewPage() {
 
   const openIndustryModal = (ind) => {
     setActiveIndustryId(ind.id);
-    setRoleTitle("");
-    setCustomRoleInput("");
+    const defaultRole = ind.id === "other" ? "" : ind.roles?.[0]?.title || "";
+    setRoleTitle(defaultRole);
     setError("");
-    setModalStep(1);
     setModalOpen(true);
   };
 
@@ -258,7 +229,6 @@ export default function PersonalizedInterviewPage() {
     setActiveIndustryId(inferred.id);
     setRoleTitle(cleaned);
     setError("");
-    setModalStep(2);
     setModalOpen(true);
   };
 
@@ -277,12 +247,6 @@ export default function PersonalizedInterviewPage() {
     forceCloseModal();
   };
 
-  const selectRoleInModal = (title) => {
-    setRoleTitle(title);
-    setError("");
-    setModalStep(2);
-  };
-
   const toggleFocus = (id) => {
     setFocusAreas((prev) => {
       if (prev.includes(id)) {
@@ -293,12 +257,12 @@ export default function PersonalizedInterviewPage() {
     });
   };
 
-  const handleCreateSession = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     if (submitLockRef.current || isSubmitting) return;
-    const finalRole = (roleTitle || customRoleInput).trim();
+    const finalRole = roleTitle.trim();
     if (!finalRole) {
-      setError("Vui lòng chọn hoặc nhập tên công việc.");
-      setModalStep(1);
+      setError("Vui lòng chọn hoặc nhập tên công việc bạn muốn luyện phỏng vấn.");
       return;
     }
 
@@ -335,7 +299,7 @@ export default function PersonalizedInterviewPage() {
 
   return (
     <MainLayout>
-      {/* Clean Page: Single Search Input + Compact Industry Icon Grid (No steps, no duplicate inputs) */}
+      {/* Clean Page: Single Search Input + Compact Industry Icon Grid */}
       <div className="space-y-6">
         <div className="relative max-w-xl">
           <Search
@@ -384,157 +348,151 @@ export default function PersonalizedInterviewPage() {
         )}
       </div>
 
-      {/* Focused Multi-Step Modal inside Industry Detail Window */}
+      {/* Large Single-Form Modal: Blurred Backdrop, Only X button closes (clicking outside does NOT close) */}
       {modalOpen ? (
         <div
-          className="fixed inset-0 z-[220] grid place-items-center bg-slate-900/45 p-4 backdrop-blur-xs"
-          onClick={requestCloseModal}
+          className="fixed inset-0 z-[220] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-md"
           role="presentation"
         >
-          <section
+          <form
+            onSubmit={handleSubmit}
             role="dialog"
             aria-modal="true"
-            aria-label={roleTitle || activeIndustry.name}
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[18px] border border-[var(--border)] bg-[var(--surface)] shadow-xl"
+            aria-label={activeIndustry.name}
+            className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
           >
-            {/* Modal Header */}
-            <header className="border-b border-[var(--border)] px-6 py-4 pr-14 space-y-3">
+            {/* Header with X Close Button */}
+            <header className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-7 py-5">
               <div>
-                <p className="text-xs font-medium text-[var(--text-muted)]">
-                  {activeIndustry.name}
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  {activeIndustry.category}
                 </p>
-                <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                  {modalStep === 1 ? activeIndustry.category : roleTitle}
+                <h2 className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+                  {activeIndustry.name}
                 </h2>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Tiêu chí đánh giá: {activeIndustry.rubric.join(" · ")}
+                </p>
               </div>
-
-              {/* Step indicator lives INSIDE the modal */}
-              <nav aria-label="Tiến trình thiết lập" className="flex flex-wrap gap-1.5">
-                {MODAL_STEPS.map((item, idx) => {
-                  const isCurrent = modalStep === item.id;
-                  const isDone = modalStep > item.id;
-                  const canJump = item.id === 1 || Boolean(roleTitle.trim());
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={!canJump}
-                      onClick={() => canJump && setModalStep(item.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-semibold transition ${
-                        isCurrent
-                          ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
-                          : isDone
-                            ? "bg-[var(--primary-soft)] text-[var(--primary)] cursor-pointer"
-                            : "bg-[var(--surface-secondary)] text-[var(--text-muted)] disabled:opacity-50"
-                      }`}
-                    >
-                      <span>{isDone ? <Check size={12} strokeWidth={2.5} /> : `${idx + 1}.`}</span>
-                      <span>{item.title}</span>
-                    </button>
-                  );
-                })}
-              </nav>
 
               <button
                 type="button"
                 onClick={requestCloseModal}
                 aria-label="Đóng cửa sổ"
-                className="absolute right-4 top-4 grid h-9 w-9 cursor-pointer place-items-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                title="Đóng"
+                className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-[12px] border border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--text-primary)] transition hover:bg-[var(--surface-hover)]"
               >
-                <X size={16} />
+                <X size={18} />
               </button>
             </header>
 
-            {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            {/* Single Scrollable Unified Form Body */}
+            <div className="flex-1 overflow-y-auto px-7 py-6 space-y-6">
               {error ? (
                 <FeedbackBanner tone="error" compact message={error} onDismiss={() => setError("")} />
               ) : null}
 
-              {modalStep === 1 && (
-                <div className="space-y-4">
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    Tiêu chí đánh giá: {activeIndustry.rubric.join(" · ")}
-                  </p>
-
-                  {activeIndustry.id === "other" ? (
-                    <div className="space-y-3">
-                      <label className="block text-sm font-semibold text-[var(--text-primary)]">
-                        Nhập tên công việc bạn muốn luyện phỏng vấn
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={customRoleInput}
-                          onChange={(e) => setCustomRoleInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && customRoleInput.trim()) {
-                              selectRoleInModal(customRoleInput.trim());
-                            }
-                          }}
-                          placeholder="VD: Kỹ sư Nông nghiệp công nghệ cao, Điều phối sự kiện..."
-                          className="ds-input h-11 flex-1"
-                          autoFocus
-                        />
-                        <Button
-                          variant="primary"
-                          onClick={() => {
-                            if (!customRoleInput.trim()) {
-                              setError("Vui lòng nhập tên công việc.");
-                              return;
-                            }
-                            selectRoleInModal(customRoleInput.trim());
-                          }}
-                        >
-                          Chọn
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="ds-list-divider rounded-[12px] border border-[var(--border)] px-4">
-                      {(activeIndustry.roles || []).map((r) => (
-                        <div
+              {/* 1. Position / Role */}
+              <div className="space-y-2.5">
+                <label className="block text-sm font-bold text-[var(--text-primary)]">
+                  1. Vị trí bạn muốn luyện phỏng vấn
+                </label>
+                {activeIndustry.id === "other" ? (
+                  <input
+                    type="text"
+                    value={roleTitle}
+                    onChange={(e) => setRoleTitle(e.target.value)}
+                    placeholder="Nhập tên công việc mong muốn (VD: Điều phối sự kiện, Kỹ sư nông nghiệp...)"
+                    className="ds-input h-11 w-full"
+                    autoFocus
+                  />
+                ) : (
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {(activeIndustry.roles || []).map((r) => {
+                      const active = roleTitle === r.title;
+                      return (
+                        <button
                           key={r.id}
-                          className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                          type="button"
+                          onClick={() => setRoleTitle(r.title)}
+                          className={`rounded-[12px] border p-3.5 text-left transition cursor-pointer ${
+                            active
+                              ? "border-[var(--primary)] bg-[var(--primary-soft)]"
+                              : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]"
+                          }`}
                         >
-                          <div className="min-w-0 space-y-0.5">
-                            <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                              {r.title}
-                            </h3>
-                            <p className="text-xs text-[var(--text-secondary)]">
-                              {r.specialization} — {(r.competencies || []).join(", ")}
-                            </p>
+                          <div className="text-sm font-bold text-[var(--text-primary)]">
+                            {r.title}
                           </div>
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() => selectRoleInModal(r.title)}
-                          >
-                            Chọn vị trí
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                            {r.specialization} — {(r.competencies || []).join(", ")}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
-              {modalStep === 2 && (
-                <div className="space-y-4">
+              {/* 2. Profile & CV Info */}
+              <div className="grid gap-4 sm:grid-cols-2 border-t border-[var(--border)] pt-5">
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+                    2. Hồ sơ CV (không bắt buộc)
+                  </label>
+                  <select
+                    value={selectedCvId}
+                    onChange={(e) => setSelectedCvId(e.target.value)}
+                    className="ds-input h-11 w-full"
+                  >
+                    <option value="">Không dùng CV — tự nhập thông tin</option>
+                    {cvDocuments.map((doc) => (
+                      <option key={doc.id} value={String(doc.id)}>
+                        {doc.file_name || doc.name || `Hồ sơ #${doc.id}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+                    Kỹ năng nổi bật
+                  </label>
+                  <input
+                    type="text"
+                    value={manualSkills}
+                    onChange={(e) => setManualSkills(e.target.value)}
+                    placeholder="VD: Giao tiếp, Excel, Đàm phán..."
+                    className="ds-input h-11 w-full"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+                    Kinh nghiệm tóm tắt (không bắt buộc)
+                  </label>
+                  <input
+                    type="text"
+                    value={manualExperience}
+                    onChange={(e) => setManualExperience(e.target.value)}
+                    placeholder="VD: 1 năm bán hàng, sinh viên năm cuối..."
+                    className="ds-input h-11 w-full"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
-                      Hồ sơ CV (không bắt buộc)
+                      Cấp độ
                     </label>
                     <select
-                      value={selectedCvId}
-                      onChange={(e) => setSelectedCvId(e.target.value)}
+                      value={experienceLevel}
+                      onChange={(e) => setExperienceLevel(e.target.value)}
                       className="ds-input h-11 w-full"
                     >
-                      <option value="">Không dùng CV — tự nhập thông tin cơ bản</option>
-                      {cvDocuments.map((doc) => (
-                        <option key={doc.id} value={String(doc.id)}>
-                          {doc.file_name || doc.name || `Hồ sơ #${doc.id}`}
+                      {EXPERIENCE_LEVELS.map((lvl) => (
+                        <option key={lvl.id} value={lvl.id}>
+                          {lvl.label}
                         </option>
                       ))}
                     </select>
@@ -542,95 +500,66 @@ export default function PersonalizedInterviewPage() {
 
                   <div>
                     <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
-                      Kỹ năng nổi bật (phân cách bằng dấu phẩy)
+                      Ngôn ngữ
                     </label>
-                    <input
-                      type="text"
-                      value={manualSkills}
-                      onChange={(e) => setManualSkills(e.target.value)}
-                      placeholder="VD: Giao tiếp khách hàng, Excel, Đàm phán..."
+                    <select
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
                       className="ds-input h-11 w-full"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
-                      Kinh nghiệm tóm tắt (không bắt buộc)
-                    </label>
-                    <input
-                      type="text"
-                      value={manualExperience}
-                      onChange={(e) => setManualExperience(e.target.value)}
-                      placeholder="VD: 1 năm bán hàng, mới tốt nghiệp..."
-                      className="ds-input h-11 w-full"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
-                      Mô tả công việc cụ thể (nếu có)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={customJdText}
-                      onChange={(e) => setCustomJdText(e.target.value)}
-                      placeholder="Dán yêu cầu công việc tại đây nếu có. Nếu để trống, AI sẽ dùng tiêu chí chuẩn của ngành."
-                      className="ds-input w-full py-2.5 text-sm"
-                    />
+                    >
+                      <option value="vi">Tiếng Việt</option>
+                      <option value="en">Tiếng Anh</option>
+                    </select>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {modalStep === 3 && (
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {EXPERIENCE_LEVELS.map((lvl) => {
-                    const active = experienceLevel === lvl.id;
-                    return (
-                      <button
-                        key={lvl.id}
-                        type="button"
-                        onClick={() => setExperienceLevel(lvl.id)}
-                        className={`rounded-[12px] border p-3.5 text-left transition cursor-pointer ${
-                          active
-                            ? "border-[var(--primary)] bg-[var(--primary-soft)]"
-                            : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]"
-                        }`}
-                      >
-                        <div className="text-sm font-bold text-[var(--text-primary)]">
-                          {lvl.label}
-                        </div>
-                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{lvl.hint}</p>
-                      </button>
-                    );
-                  })}
+              {/* 3. Custom JD */}
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+                  Mô tả công việc cụ thể (nếu có)
+                </label>
+                <textarea
+                  rows={2}
+                  value={customJdText}
+                  onChange={(e) => setCustomJdText(e.target.value)}
+                  placeholder="Dán yêu cầu công việc tại đây nếu có. Nếu để trống, AI dùng tiêu chí chuẩn của ngành."
+                  className="ds-input w-full py-2.5 text-sm"
+                />
+              </div>
+
+              {/* 4. Focus Areas & Duration Presets */}
+              <div className="grid gap-5 lg:grid-cols-12 border-t border-[var(--border)] pt-5">
+                <div className="space-y-2.5 lg:col-span-7">
+                  <label className="block text-sm font-bold text-[var(--text-primary)]">
+                    3. Trọng tâm luyện tập
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {availableFocuses.map((item) => {
+                      const active = focusAreas.includes(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => toggleFocus(item.id)}
+                          className={`min-h-[38px] rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                              : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
 
-              {modalStep === 4 && (
-                <div className="flex flex-wrap gap-2">
-                  {availableFocuses.map((item) => {
-                    const active = focusAreas.includes(item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => toggleFocus(item.id)}
-                        className={`min-h-[40px] rounded-[10px] border px-3.5 py-2 text-sm font-semibold transition cursor-pointer ${
-                          active
-                            ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                            : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {modalStep === 5 && (
-                <div className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-2.5 lg:col-span-5">
+                  <label className="block text-sm font-bold text-[var(--text-primary)]">
+                    4. Thời lượng & Số câu hỏi
+                  </label>
+                  <div className="space-y-2">
                     {INTERVIEW_PRESETS.map((preset) => {
                       const active = presetId === preset.id;
                       return (
@@ -638,115 +567,52 @@ export default function PersonalizedInterviewPage() {
                           key={preset.id}
                           type="button"
                           onClick={() => setPresetId(preset.id)}
-                          className={`rounded-[12px] border p-4 text-left transition cursor-pointer ${
+                          className={`flex w-full items-center justify-between gap-3 rounded-[10px] border px-3.5 py-2.5 text-left transition cursor-pointer ${
                             active
                               ? "border-[var(--primary)] bg-[var(--primary-soft)]"
                               : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]"
                           }`}
                         >
-                          <div className="text-sm font-bold text-[var(--text-primary)]">
+                          <span className="text-xs font-bold text-[var(--text-primary)]">
                             {preset.label}
-                          </div>
-                          <div className="mt-1 text-xs font-semibold text-[var(--primary)]">
-                            ~{preset.durationMinutes} phút · {preset.questionCount} câu
-                          </div>
-                          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-                            {preset.desc}
-                          </p>
+                          </span>
+                          <span className="text-xs font-semibold text-[var(--primary)]">
+                            {preset.questionCount} câu · ~{preset.durationMinutes}p
+                          </span>
                         </button>
                       );
                     })}
                   </div>
-
-                  <div className="border-t border-[var(--border)] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowAdvanced((v) => !v)}
-                      className="text-sm font-semibold text-[var(--primary)] hover:underline cursor-pointer"
-                    >
-                      {showAdvanced ? "Ẩn tùy chỉnh ngôn ngữ" : "Tùy chỉnh ngôn ngữ"}
-                    </button>
-                    {showAdvanced && (
-                      <div className="mt-3 max-w-xs">
-                        <select
-                          value={language}
-                          onChange={(e) => setLanguage(e.target.value)}
-                          className="ds-input h-10 w-full"
-                        >
-                          <option value="vi">Tiếng Việt</option>
-                          <option value="en">Tiếng Anh</option>
-                        </select>
-                      </div>
-                    )}
-                  </div>
                 </div>
-              )}
+              </div>
 
-              {modalStep === 6 && (
-                <div className="space-y-4">
-                  <dl className="ds-list-divider text-sm rounded-[12px] border border-[var(--border)] px-4">
-                    <div className="flex justify-between gap-4 py-3">
-                      <dt className="text-[var(--text-muted)]">Cấp độ</dt>
-                      <dd className="font-semibold text-[var(--text-primary)]">
-                        {contextSnapshot.experience_level_label}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4 py-3">
-                      <dt className="text-[var(--text-muted)]">Nguồn dữ liệu</dt>
-                      <dd className="text-right font-semibold text-[var(--text-primary)]">
-                        {contextSnapshot.data_sources.has_cv
-                          ? contextSnapshot.data_sources.cv_file_name
-                          : "Thông tin nhập trực tiếp"}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4 py-3">
-                      <dt className="text-[var(--text-muted)]">Cấu hình</dt>
-                      <dd className="font-semibold text-[var(--text-primary)]">
-                        {selectedPreset.label} ({selectedPreset.questionCount} câu · ~{selectedPreset.durationMinutes} phút)
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface-secondary)] p-3.5 text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
-                    <Lock size={15} className="mt-0.5 shrink-0 text-[var(--primary)]" />
-                    <span>
-                      Buổi luyện tập cá nhân hoàn toàn riêng tư, không chia sẻ với nhà tuyển dụng.
-                    </span>
-                  </div>
-
-                  {contextSnapshot.disclaimer && (
-                    <FeedbackBanner tone="info" compact message={contextSnapshot.disclaimer} />
-                  )}
-                </div>
+              {contextSnapshot.disclaimer && (
+                <FeedbackBanner tone="info" compact message={contextSnapshot.disclaimer} />
               )}
             </div>
 
-            {/* Modal Footer */}
-            {modalStep >= 2 && (
-              <footer className="flex items-center justify-end gap-2.5 border-t border-[var(--border)] px-6 py-4">
-                {modalStep < 6 ? (
-                  <Button variant="primary" onClick={() => setModalStep((s) => s + 1)}>
-                    {MODAL_STEPS[modalStep]?.title
-                      ? `Tiếp: ${MODAL_STEPS[modalStep].title}`
-                      : "Bước tiếp theo"}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    isLoading={isSubmitting}
-                    disabled={isSubmitting}
-                    onClick={handleCreateSession}
-                  >
-                    <Mic size={16} /> Tạo buổi phỏng vấn ngay
-                  </Button>
-                )}
-              </footer>
-            )}
-          </section>
+            {/* Footer */}
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-secondary)] px-7 py-4">
+              <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <Lock size={14} className="shrink-0 text-[var(--primary)]" />
+                <span>Buổi luyện tập cá nhân riêng tư, không chia sẻ với HR.</span>
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                isLoading={isSubmitting}
+                disabled={isSubmitting}
+              >
+                <Mic size={17} /> Tạo buổi phỏng vấn ngay
+              </Button>
+            </footer>
+          </form>
         </div>
       ) : null}
 
-      {/* Guard against accidental click-away while entering info */}
+      {/* Confirmation Guard when clicking X while entering info */}
       <ConfirmDialog
         open={confirmCloseOpen}
         tone="warning"
