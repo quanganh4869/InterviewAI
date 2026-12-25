@@ -1,19 +1,43 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  Activity,
   BriefcaseBusiness,
+  Building2,
+  Calculator,
+  Car,
   Check,
-  ChevronRight,
-  FileText,
+  Code2,
+  Cpu,
+  Factory,
+  FlaskConical,
+  GraduationCap,
+  HeartHandshake,
+  Hotel,
+  Landmark,
   Layers,
+  Leaf,
   Lock,
+  Megaphone,
   Mic,
+  PackageCheck,
+  Palette,
+  Pill,
+  Scale,
   Search,
+  Shield,
+  Ship,
+  ShoppingBag,
   Sparkles,
-  UserCheck,
+  Truck,
+  Users,
+  Utensils,
+  Wrench,
+  X,
+  Zap,
 } from "lucide-react";
 import { MainLayout } from "../components/layout";
-import { Button, FeedbackBanner } from "../components/ui";
+import { Button, ConfirmDialog, FeedbackBanner } from "../components/ui";
 import {
   EXPERIENCE_LEVELS,
   INDUSTRIES,
@@ -25,9 +49,46 @@ import {
 import { buildInterviewContextSnapshot } from "../utils/personalizationEngine";
 import { createInterviewSession, fetchMyDocuments } from "../api";
 
+const INDUSTRY_ICONS = {
+  it_software: Code2,
+  data_ai: Cpu,
+  cybersecurity: Shield,
+  finance_banking: Landmark,
+  accounting_audit: Calculator,
+  insurance: Shield,
+  sales_business: BriefcaseBusiness,
+  marketing_media: Megaphone,
+  hr_recruitment: Users,
+  admin_office: Building2,
+  education_training: GraduationCap,
+  healthcare: Activity,
+  pharma: Pill,
+  hospitality_tourism: Hotel,
+  fnb_restaurant: Utensils,
+  logistics_supply_chain: PackageCheck,
+  import_export: Ship,
+  transportation: Truck,
+  customer_service: HeartHandshake,
+  retail_ecommerce: ShoppingBag,
+  design_creative: Palette,
+  architecture_construction: Layers,
+  real_estate: Building2,
+  manufacturing: Factory,
+  mechanical_engineering: Wrench,
+  electrical_electronics: Zap,
+  automotive: Car,
+  legal_law: Scale,
+  agriculture_environment: Leaf,
+  energy: Zap,
+  scientific_research: FlaskConical,
+  social_services: HeartHandshake,
+  management_executive: Users,
+  other: Sparkles,
+};
+
 const STEPS = [
-  { id: 1, title: "Công việc" },
-  { id: 2, title: "Thông tin hồ sơ" },
+  { id: 1, title: "Ngành nghề" },
+  { id: 2, title: "Hồ sơ" },
   { id: 3, title: "Cấp độ" },
   { id: 4, title: "Trọng tâm" },
   { id: 5, title: "Trải nghiệm" },
@@ -41,13 +102,14 @@ export default function PersonalizedInterviewPage() {
 
   const [step, setStep] = useState(initialRole ? 2 : 1);
   const [searchQuery, setSearchQuery] = useState("");
+  const [detailIndustry, setDetailIndustry] = useState(null);
   const [selectedIndustryId, setSelectedIndustryId] = useState(() =>
     initialRole ? findIndustryByRoleTitle(initialRole).id : INDUSTRIES[0].id
   );
   const [roleTitle, setRoleTitle] = useState(initialRole);
   const [customRoleInput, setCustomRoleInput] = useState("");
 
-  // Step 2: Data sources (CV optional — supports no-CV practice)
+  // Step 2: Data sources (CV optional)
   const [cvDocuments, setCvDocuments] = useState([]);
   const [selectedCvId, setSelectedCvId] = useState("");
   const [manualSkills, setManualSkills] = useState("");
@@ -61,10 +123,42 @@ export default function PersonalizedInterviewPage() {
   const [language, setLanguage] = useState("vi");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Submission guard (prevent double click)
+  // Unsaved-input guard & modal confirmation
+  const [pendingAction, setPendingAction] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const submitLockRef = useRef(false);
+
+  const hasUnsavedInput = useMemo(() => {
+    if (step < 2) return false;
+    return Boolean(
+      manualSkills.trim() ||
+        manualExperience.trim() ||
+        customJdText.trim() ||
+        step > 2
+    );
+  }, [step, manualSkills, manualExperience, customJdText]);
+
+  // Warn before browser tab reload/close while filling out interview info
+  useEffect(() => {
+    if (!hasUnsavedInput || isSubmitting) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedInput, isSubmitting]);
+
+  // Close industry detail modal on Escape
+  useEffect(() => {
+    if (!detailIndustry) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setDetailIndustry(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detailIndustry]);
 
   useEffect(() => {
     let mounted = true;
@@ -89,11 +183,8 @@ export default function PersonalizedInterviewPage() {
   );
 
   const activeIndustry = useMemo(
-    () =>
-      INDUSTRIES.find((i) => i.id === selectedIndustryId) ||
-      filteredIndustries[0] ||
-      INDUSTRIES[0],
-    [selectedIndustryId, filteredIndustries]
+    () => INDUSTRIES.find((i) => i.id === selectedIndustryId) || INDUSTRIES[0],
+    [selectedIndustryId]
   );
 
   const selectedCv = useMemo(
@@ -148,6 +239,7 @@ export default function PersonalizedInterviewPage() {
   const selectRole = (industryId, title) => {
     setSelectedIndustryId(industryId);
     setRoleTitle(title);
+    setDetailIndustry(null);
     setError("");
     setStep(2);
   };
@@ -163,6 +255,23 @@ export default function PersonalizedInterviewPage() {
     setRoleTitle(cleaned);
     setError("");
     setStep(2);
+  };
+
+  const guardedStepChange = (targetStep) => {
+    if (targetStep === step) return;
+    if (targetStep === 1 && hasUnsavedInput) {
+      setPendingAction({
+        title: "Đổi ngành nghề / công việc?",
+        message:
+          "Bạn đang nhập thông tin thiết lập buổi phỏng vấn. Quay lại chọn ngành khác có thể làm thay đổi ngữ cảnh vừa nhập.",
+        confirmLabel: "Vẫn đổi công việc",
+        run: () => setStep(1),
+      });
+      return;
+    }
+    if (targetStep === 1 || roleTitle || customRoleInput.trim()) {
+      setStep(targetStep);
+    }
   };
 
   const toggleFocus = (id) => {
@@ -218,43 +327,49 @@ export default function PersonalizedInterviewPage() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        {/* Step Progress Strip */}
+        {/* Compact Step Bar */}
         <nav
           aria-label="Các bước thiết lập buổi phỏng vấn"
-          className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-4"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4"
         >
-          {STEPS.map((item, idx) => {
-            const isCurrent = step === item.id;
-            const isCompleted = step > item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  if (item.id === 1 || roleTitle || customRoleInput.trim()) setStep(item.id);
-                }}
-                className={`inline-flex min-h-[38px] items-center gap-2 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  isCurrent
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                    : isCompleted
-                      ? "border-[var(--border)] bg-[var(--primary-soft)] text-[var(--primary)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <span className="font-bold">
-                  {isCompleted ? <Check size={13} strokeWidth={2.5} /> : `${idx + 1}.`}
-                </span>
-                <span>{item.title}</span>
-              </button>
-            );
-          })}
+          <div className="flex flex-wrap items-center gap-2">
+            {STEPS.map((item, idx) => {
+              const isCurrent = step === item.id;
+              const isCompleted = step > item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => guardedStepChange(item.id)}
+                  className={`inline-flex min-h-[38px] items-center gap-2 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    isCurrent
+                      ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                      : isCompleted
+                        ? "border-[var(--border)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span className="font-bold">
+                    {isCompleted ? <Check size={13} strokeWidth={2.5} /> : `${idx + 1}.`}
+                  </span>
+                  <span>{item.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {step >= 2 && roleTitle ? (
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">
+              Đang thiết lập: <strong className="text-[var(--text-primary)]">{roleTitle}</strong>
+            </span>
+          ) : null}
         </nav>
 
         {error ? (
           <FeedbackBanner tone="error" compact message={error} onDismiss={() => setError("")} />
         ) : null}
 
-        {/* STEP 1: Multi-Industry Discovery (34 industries, 2-column fluid layout) */}
+        {/* STEP 1: Compact Icon Grid of 34 Industries + Click to Open Detail Modal */}
         {step === 1 && (
           <div className="space-y-5">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -267,7 +382,7 @@ export default function PersonalizedInterviewPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm kiếm ngành nghề, vị trí hoặc kỹ năng (VD: Kế toán, Lễ tân, Bán hàng, React...)"
+                  placeholder="Tìm ngành nghề hoặc vị trí (VD: Kế toán, Lễ tân, Bán hàng, React...)"
                   className="ds-input h-11 w-full pl-10 text-sm"
                 />
               </div>
@@ -280,133 +395,83 @@ export default function PersonalizedInterviewPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") applyCustomRole();
                   }}
-                  placeholder="Hoặc tự nhập tên công việc..."
-                  className="ds-input h-11 w-60 text-sm"
+                  placeholder="Hoặc tự nhập công việc..."
+                  className="ds-input h-11 w-56 text-sm"
                 />
                 <Button variant="primary" onClick={applyCustomRole}>
-                  Tự nhập công việc
+                  Tự nhập
                 </Button>
               </div>
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-12">
-              {/* Left: Compact searchable list of 34 industries */}
-              <aside className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] lg:col-span-5">
-                <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Danh mục ngành nghề ({filteredIndustries.length}/34)
-                  </span>
-                </div>
-                <div className="max-h-[520px] overflow-y-auto ds-list-divider">
-                  {filteredIndustries.map((ind) => {
-                    const active = activeIndustry?.id === ind.id;
-                    return (
-                      <button
-                        key={ind.id}
-                        type="button"
-                        onClick={() => setSelectedIndustryId(ind.id)}
-                        className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition cursor-pointer ${
-                          active
-                            ? "bg-[var(--primary-soft)] font-bold text-[var(--primary)]"
-                            : "text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
-                        }`}
-                      >
-                        <span className="truncate">{ind.name}</span>
-                        <ChevronRight size={15} className="shrink-0 opacity-60" />
-                      </button>
-                    );
-                  })}
-                  {!filteredIndustries.length && (
-                    <div className="p-6 text-center text-sm text-[var(--text-muted)]">
-                      Không thấy ngành nghề phù hợp. Hãy nhập trực tiếp tên công việc ở ô phía trên.
-                    </div>
-                  )}
-                </div>
-              </aside>
-
-              {/* Right: Roles & Competencies for selected industry */}
-              <section className="space-y-5 lg:col-span-7">
-                <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5">
-                  <div className="border-b border-[var(--border)] pb-4">
-                    <p className="text-xs font-semibold text-[var(--text-muted)]">
-                      {activeIndustry.category}
-                    </p>
-                    <h2 className="mt-1 text-xl font-bold text-[var(--text-primary)]">
-                      {activeIndustry.name}
-                    </h2>
-                    <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                      Tiêu chí đánh giá đặc thù: {activeIndustry.rubric.join(" · ")}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 ds-list-divider">
-                    {(activeIndustry.roles || []).map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
-                      >
-                        <div className="min-w-0 space-y-1">
-                          <h3 className="text-base font-bold text-[var(--text-primary)]">
-                            {r.title}
-                          </h3>
-                          <p className="text-xs text-[var(--text-secondary)]">
-                            {r.specialization} — {(r.competencies || []).join(", ")}
-                          </p>
-                        </div>
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={() =>
-                            r.id === "custom_role"
-                              ? document.querySelector('input[placeholder*="tự nhập"]')?.focus()
-                              : selectRole(activeIndustry.id, r.title)
-                          }
-                        >
-                          Chọn vị trí này
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              {filteredIndustries.map((ind) => {
+                const Icon = INDUSTRY_ICONS[ind.id] || BriefcaseBusiness;
+                return (
+                  <button
+                    key={ind.id}
+                    type="button"
+                    onClick={() => setDetailIndustry(ind)}
+                    className="group flex flex-col items-center justify-center gap-2.5 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-4 text-center transition hover:border-[var(--primary)] hover:bg-[var(--surface-hover)] cursor-pointer"
+                  >
+                    <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-[var(--primary-soft)] text-[var(--primary)] transition group-hover:scale-105">
+                      <Icon size={20} />
+                    </span>
+                    <span className="line-clamp-2 text-xs font-semibold leading-snug text-[var(--text-primary)]">
+                      {ind.name}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+
+            {!filteredIndustries.length && (
+              <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-muted)]">
+                Không tìm thấy ngành nghề phù hợp. Hãy nhập trực tiếp tên công việc ở ô phía trên để bắt đầu ngay.
+              </div>
+            )}
           </div>
         )}
 
-        {/* STEPS 2-6: 2-Column Builder (Interactive Left + Non-redundant Context Summary Right) */}
+        {/* STEPS 2-6: Focused Compact Form Container (hạn chế bấm nhầm khi đang nhập) */}
         {step >= 2 && (
-          <div className="grid gap-6 lg:grid-cols-12">
-            <section className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-8 space-y-6">
+          <div className="mx-auto w-full max-w-2xl">
+            <section className="rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-6 shadow-xs">
               {step === 2 && (
                 <>
-                  <div>
-                    <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                      AI nên dựa vào thông tin nào để cá nhân hóa câu hỏi?
-                    </h2>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      Bạn có thể chọn hồ sơ CV có sẵn hoặc bỏ qua CV và nhập nhanh kỹ năng của mình.
-                    </p>
+                  <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
+                    <div>
+                      <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                        Thông tin cá nhân hóa câu hỏi
+                      </h2>
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                        Chọn CV có sẵn hoặc nhập nhanh kỹ năng của bạn (có thể bỏ qua CV).
+                      </p>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={() => guardedStepChange(1)}>
+                      Đổi ngành
+                    </Button>
                   </div>
 
-                  <div className="space-y-3">
-                    <label className="block text-sm font-semibold text-[var(--text-primary)]">
-                      Chọn hồ sơ CV (không bắt buộc)
-                    </label>
-                    <select
-                      value={selectedCvId}
-                      onChange={(e) => setSelectedCvId(e.target.value)}
-                      className="ds-input h-11 w-full"
-                    >
-                      <option value="">Không dùng CV — tự nhập thông tin cơ bản</option>
-                      {cvDocuments.map((doc) => (
-                        <option key={doc.id} value={String(doc.id)}>
-                          {doc.file_name || doc.name || `Hồ sơ #${doc.id}`}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+                        Hồ sơ CV (không bắt buộc)
+                      </label>
+                      <select
+                        value={selectedCvId}
+                        onChange={(e) => setSelectedCvId(e.target.value)}
+                        className="ds-input h-11 w-full"
+                      >
+                        <option value="">Không dùng CV — tự nhập thông tin cơ bản</option>
+                        {cvDocuments.map((doc) => (
+                          <option key={doc.id} value={String(doc.id)}>
+                            {doc.file_name || doc.name || `Hồ sơ #${doc.id}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
                         Kỹ năng nổi bật (phân cách bằng dấu phẩy)
@@ -419,6 +484,7 @@ export default function PersonalizedInterviewPage() {
                         className="ds-input h-11 w-full"
                       />
                     </div>
+
                     <div>
                       <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
                         Kinh nghiệm tóm tắt (không bắt buộc)
@@ -431,22 +497,22 @@ export default function PersonalizedInterviewPage() {
                         className="ds-input h-11 w-full"
                       />
                     </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
+                        Mô tả công việc cụ thể (nếu có)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={customJdText}
+                        onChange={(e) => setCustomJdText(e.target.value)}
+                        placeholder="Dán yêu cầu công việc tại đây nếu có. Nếu để trống, AI sẽ dùng tiêu chí chuẩn của ngành."
+                        className="ds-input w-full py-2.5 text-sm"
+                      />
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]">
-                      Mô tả công việc cụ thể (nếu có)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={customJdText}
-                      onChange={(e) => setCustomJdText(e.target.value)}
-                      placeholder="Dán yêu cầu công việc tại đây nếu bạn sắp phỏng vấn cho một vị trí cụ thể. Nếu để trống, AI sẽ dùng bộ tiêu chí tham khảo của ngành."
-                      className="ds-input w-full py-2.5 text-sm"
-                    />
-                  </div>
-
-                  <div className="flex justify-end">
+                  <div className="flex justify-end border-t border-[var(--border)] pt-4">
                     <Button variant="primary" onClick={() => setStep(3)}>
                       Chọn cấp độ kinh nghiệm
                     </Button>
@@ -458,14 +524,14 @@ export default function PersonalizedInterviewPage() {
                 <>
                   <div>
                     <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                      Bạn đang ở cấp độ kinh nghiệm nào?
+                      Cấp độ kinh nghiệm của bạn
                     </h2>
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      AI sẽ điều chỉnh độ sâu câu hỏi và tình huống phù hợp với giai đoạn nghề nghiệp của bạn.
+                      AI điều chỉnh độ sâu câu hỏi và tình huống theo giai đoạn nghề nghiệp.
                     </p>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
                     {EXPERIENCE_LEVELS.map((lvl) => {
                       const active = experienceLevel === lvl.id;
                       return (
@@ -473,7 +539,7 @@ export default function PersonalizedInterviewPage() {
                           key={lvl.id}
                           type="button"
                           onClick={() => setExperienceLevel(lvl.id)}
-                          className={`rounded-[12px] border p-4 text-left transition cursor-pointer ${
+                          className={`rounded-[12px] border p-3.5 text-left transition cursor-pointer ${
                             active
                               ? "border-[var(--primary)] bg-[var(--primary-soft)]"
                               : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]"
@@ -488,7 +554,7 @@ export default function PersonalizedInterviewPage() {
                     })}
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end border-t border-[var(--border)] pt-4">
                     <Button variant="primary" onClick={() => setStep(4)}>
                       Chọn trọng tâm luyện tập
                     </Button>
@@ -500,14 +566,14 @@ export default function PersonalizedInterviewPage() {
                 <>
                   <div>
                     <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                      Bạn muốn tập trung luyện nội dung nào?
+                      Nội dung muốn tập trung luyện
                     </h2>
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      Có thể chọn một hoặc nhiều nội dung phù hợp với mục tiêu buổi luyện tập.
+                      Chọn một hoặc nhiều trọng tâm phù hợp với mục tiêu của bạn.
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2.5">
+                  <div className="flex flex-wrap gap-2">
                     {availableFocuses.map((item) => {
                       const active = focusAreas.includes(item.id);
                       return (
@@ -515,7 +581,7 @@ export default function PersonalizedInterviewPage() {
                           key={item.id}
                           type="button"
                           onClick={() => toggleFocus(item.id)}
-                          className={`min-h-[42px] rounded-[10px] border px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+                          className={`min-h-[40px] rounded-[10px] border px-3.5 py-2 text-sm font-semibold transition cursor-pointer ${
                             active
                               ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
                               : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
@@ -527,9 +593,9 @@ export default function PersonalizedInterviewPage() {
                     })}
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end border-t border-[var(--border)] pt-4">
                     <Button variant="primary" onClick={() => setStep(5)}>
-                      Thiết lập trải nghiệm
+                      Thiết lập thời lượng
                     </Button>
                   </div>
                 </>
@@ -539,11 +605,8 @@ export default function PersonalizedInterviewPage() {
                 <>
                   <div>
                     <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                      Thiết lập thời lượng và trải nghiệm phỏng vấn
+                      Thời lượng và trải nghiệm phỏng vấn
                     </h2>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      Chọn cấu hình nhanh hoặc mở phần tùy chỉnh nâng cao nếu cần.
-                    </p>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-3">
@@ -564,7 +627,7 @@ export default function PersonalizedInterviewPage() {
                             {preset.label}
                           </div>
                           <div className="mt-1 text-xs font-semibold text-[var(--primary)]">
-                            ~{preset.durationMinutes} phút · {preset.questionCount} câu hỏi
+                            ~{preset.durationMinutes} phút · {preset.questionCount} câu
                           </div>
                           <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
                             {preset.desc}
@@ -580,13 +643,10 @@ export default function PersonalizedInterviewPage() {
                       onClick={() => setShowAdvanced((v) => !v)}
                       className="text-sm font-semibold text-[var(--primary)] hover:underline cursor-pointer"
                     >
-                      {showAdvanced ? "Ẩn tùy chỉnh nâng cao" : "Mở tùy chỉnh nâng cao (Ngôn ngữ)"}
+                      {showAdvanced ? "Ẩn tùy chỉnh ngôn ngữ" : "Tùy chỉnh ngôn ngữ"}
                     </button>
                     {showAdvanced && (
                       <div className="mt-3 max-w-xs">
-                        <label className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
-                          Ngôn ngữ phỏng vấn
-                        </label>
                         <select
                           value={language}
                           onChange={(e) => setLanguage(e.target.value)}
@@ -599,7 +659,7 @@ export default function PersonalizedInterviewPage() {
                     )}
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end border-t border-[var(--border)] pt-4">
                     <Button variant="primary" onClick={() => setStep(6)}>
                       Xem tóm tắt & Xác nhận
                     </Button>
@@ -611,31 +671,43 @@ export default function PersonalizedInterviewPage() {
                 <>
                   <div>
                     <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                      Xác nhận tạo buổi phỏng vấn cá nhân hóa
+                      Xác nhận tạo buổi phỏng vấn
                     </h2>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      Kiểm tra lại thông tin trước khi AI khởi tạo bộ câu hỏi dành riêng cho bạn.
-                    </p>
                   </div>
 
-                  <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface-secondary)] p-4 text-sm text-[var(--text-secondary)] flex items-start gap-3">
-                    <Lock size={17} className="mt-0.5 shrink-0 text-[var(--primary)]" />
-                    <div>
-                      <strong className="text-[var(--text-primary)]">Phạm vi riêng tư:</strong>{" "}
-                      Đây là buổi luyện tập cá nhân. CV, bản ghi âm/hình và kết quả đánh giá{" "}
-                      <strong>không được chia sẻ với nhà tuyển dụng (HR)</strong>.
+                  <dl className="ds-list-divider text-sm rounded-[12px] border border-[var(--border)] px-4">
+                    <div className="flex justify-between gap-4 py-3">
+                      <dt className="text-[var(--text-muted)]">Vị trí & Ngành</dt>
+                      <dd className="text-right font-semibold text-[var(--text-primary)]">
+                        {contextSnapshot.role_title} ({contextSnapshot.industry_name})
+                      </dd>
                     </div>
+                    <div className="flex justify-between gap-4 py-3">
+                      <dt className="text-[var(--text-muted)]">Cấp độ</dt>
+                      <dd className="font-semibold text-[var(--text-primary)]">
+                        {contextSnapshot.experience_level_label}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4 py-3">
+                      <dt className="text-[var(--text-muted)]">Cấu hình</dt>
+                      <dd className="font-semibold text-[var(--text-primary)]">
+                        {selectedPreset.label} ({selectedPreset.questionCount} câu · ~{selectedPreset.durationMinutes} phút)
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface-secondary)] p-3.5 text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
+                    <Lock size={15} className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                    <span>
+                      Buổi luyện tập cá nhân hoàn toàn riêng tư, không chia sẻ với nhà tuyển dụng.
+                    </span>
                   </div>
 
                   {contextSnapshot.disclaimer && (
-                    <FeedbackBanner
-                      tone="info"
-                      compact
-                      message={contextSnapshot.disclaimer}
-                    />
+                    <FeedbackBanner tone="info" compact message={contextSnapshot.disclaimer} />
                   )}
 
-                  <div className="flex justify-end">
+                  <div className="flex justify-end border-t border-[var(--border)] pt-4">
                     <Button
                       variant="primary"
                       size="lg"
@@ -649,66 +721,95 @@ export default function PersonalizedInterviewPage() {
                 </>
               )}
             </section>
-
-            {/* Right: Contextual Summary Rail (non-redundant overview of choices) */}
-            <aside className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-4 h-fit space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-                <Sparkles size={16} className="text-[var(--primary)]" />
-                Ngữ cảnh buổi phỏng vấn
-              </div>
-
-              <dl className="ds-list-divider text-sm">
-                <div className="py-2.5">
-                  <dt className="text-xs text-[var(--text-muted)]">Công việc & Ngành</dt>
-                  <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-                    {contextSnapshot.role_title}
-                  </dd>
-                  <dd className="text-xs text-[var(--text-secondary)]">
-                    {contextSnapshot.industry_name}
-                  </dd>
-                </div>
-
-                <div className="py-2.5">
-                  <dt className="text-xs text-[var(--text-muted)]">Cấp độ</dt>
-                  <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-                    {contextSnapshot.experience_level_label}
-                  </dd>
-                </div>
-
-                <div className="py-2.5">
-                  <dt className="text-xs text-[var(--text-muted)]">Nguồn dữ liệu cá nhân hóa</dt>
-                  <dd className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    {contextSnapshot.data_sources.has_cv
-                      ? `Hồ sơ CV: ${contextSnapshot.data_sources.cv_file_name}`
-                      : "Không dùng CV (cá nhân hóa theo ngành & kỹ năng nhập tay)"}
-                  </dd>
-                </div>
-
-                <div className="py-2.5">
-                  <dt className="text-xs text-[var(--text-muted)]">Cấu hình</dt>
-                  <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
-                    {selectedPreset.label} ({selectedPreset.questionCount} câu · ~{selectedPreset.durationMinutes} phút)
-                  </dd>
-                </div>
-
-                <div className="py-2.5">
-                  <dt className="text-xs text-[var(--text-muted)]">Tiêu chí đánh giá áp dụng</dt>
-                  <dd className="mt-1 flex flex-wrap gap-1.5">
-                    {contextSnapshot.rubric.map((item) => (
-                      <span
-                        key={item}
-                        className="rounded-md border border-[var(--border)] bg-[var(--surface-secondary)] px-2 py-0.5 text-xs text-[var(--text-secondary)]"
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              </dl>
-            </aside>
           </div>
         )}
       </div>
+
+      {/* Industry Detail Modal when clicking an industry icon */}
+      {detailIndustry ? (
+        <div
+          className="fixed inset-0 z-[220] grid place-items-center bg-slate-900/45 p-4 backdrop-blur-xs"
+          onClick={() => setDetailIndustry(null)}
+          role="presentation"
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={detailIndustry.name}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-xl rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl space-y-5"
+          >
+            <button
+              type="button"
+              onClick={() => setDetailIndustry(null)}
+              aria-label="Đóng cửa sổ"
+              className="absolute right-4 top-4 grid h-9 w-9 cursor-pointer place-items-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="pr-10">
+              <p className="text-xs font-semibold text-[var(--text-muted)]">
+                {detailIndustry.category}
+              </p>
+              <h2 className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+                {detailIndustry.name}
+              </h2>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">
+                Tiêu chí đánh giá: {detailIndustry.rubric.join(" · ")}
+              </p>
+            </div>
+
+            <div className="max-h-[55vh] overflow-y-auto ds-list-divider">
+              {(detailIndustry.roles || []).map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">{r.title}</h3>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {r.specialization} — {(r.competencies || []).join(", ")}
+                    </p>
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      if (r.id === "custom_role") {
+                        setDetailIndustry(null);
+                        setTimeout(() => {
+                          document.querySelector('input[placeholder*="tự nhập"]')?.focus();
+                        }, 50);
+                      } else {
+                        selectRole(detailIndustry.id, r.title);
+                      }
+                    }}
+                  >
+                    Chọn vị trí
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      ) : null}
+
+      {/* Confirmation Guard when user is entering info */}
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        tone="warning"
+        title={pendingAction?.title || "Xác nhận rời khỏi"}
+        message={pendingAction?.message || ""}
+        confirmLabel={pendingAction?.confirmLabel || "Tiếp tục"}
+        cancelLabel="Ở lại tiếp tục nhập"
+        onCancel={() => setPendingAction(null)}
+        onConfirm={() => {
+          const fn = pendingAction?.run;
+          setPendingAction(null);
+          fn?.();
+        }}
+      />
     </MainLayout>
   );
 }
