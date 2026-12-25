@@ -36,6 +36,7 @@ function getPageTitle(location, role) {
   if (location.pathname === "/viec-lam") return "Tìm việc làm";
   if (location.pathname === "/viec-lam-da-luu") return "Việc làm đã lưu";
   if (location.pathname === "/ho-so-nang-luc") return "Hồ sơ năng lực";
+  if (location.pathname === "/faq") return "Trợ giúp & Câu hỏi thường gặp";
   if (location.pathname.includes("/so-sanh-cv")) return "Mức độ phù hợp với công việc";
   if (location.pathname.startsWith("/viec-lam/")) return "Chi tiết công việc";
   if (location.pathname.startsWith("/bao-cao-cv-jd/")) return "Phân tích mức độ phù hợp";

@@ -1,7 +1,8 @@
-import { ArrowRight, ChevronDown, HelpCircle, Mail } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Mail } from "lucide-react";
+import { MainLayout } from "../components/layout";
 import SiteFooter from "../components/marketing/SiteFooter";
 import SiteHeader from "../components/marketing/SiteHeader";
+import { useUser } from "../features/UserContext";
 
 const faqGroups = [
   {
@@ -10,110 +11,124 @@ const faqGroups = [
       {
         question: "Hệ thống AI tạo câu hỏi dựa trên nguyên tắc nào?",
         answer:
-          "Hệ thống phân tích kỹ lưỡng mô tả công việc (JD) cùng với CV bạn tải lên. AI xác định các kỹ năng cốt lõi (Core Requirements), điểm mạnh và khoảng trống kinh nghiệm (Experience Gaps) để tạo bộ câu hỏi tình huống thực tế bám sát vị trí ứng tuyển.",
+          "Hệ thống cá nhân hóa câu hỏi dựa trên ngành nghề, vị trí công việc, cấp độ kinh nghiệm, hồ sơ CV (nếu có) và trọng tâm luyện tập bạn chọn. AI tập trung vào các tình huống thực tế của đúng ngành nghề bạn quan tâm.",
+      },
+      {
+        question: "Tôi có thể luyện phỏng vấn mà chưa có CV hoặc không thuộc ngành IT không?",
+        answer:
+          "Có. Bạn có thể chọn bất kỳ ngành nghề nào trong danh mục 34 nhóm ngành (hoặc tự nhập công việc mong muốn) tại mục Luyện phỏng vấn mà không bắt buộc phải tải CV hay chọn tin tuyển dụng có sẵn.",
       },
       {
         question: "Tôi có thể phỏng vấn bằng cả tiếng Anh và tiếng Việt không?",
         answer:
-          "Có. Hệ thống hỗ trợ đa ngôn ngữ cho cả giao diện, câu hỏi và chuyển ngữ giọng nói. Bạn có thể luyện tập bằng tiếng Việt hoặc tiếng Anh tùy theo yêu cầu của vị trí công việc.",
+          "Có. Hệ thống hỗ trợ luyện tập bằng tiếng Việt hoặc tiếng Anh tùy theo mục tiêu công việc của bạn.",
       },
       {
         question: "Khi kết thúc phỏng vấn, tôi nhận được những thông tin gì?",
         answer:
-          "Ngay sau khi buổi phỏng vấn kết thúc, hệ thống sẽ trả về báo cáo đánh giá toàn diện gồm: Điểm số trung bình theo rubric 4 tiêu chí, phân tích từng câu trả lời, điểm mạnh cần phát huy và các điểm cụ thể cần cải thiện.",
+          "Ngay sau khi buổi phỏng vấn kết thúc, hệ thống cung cấp nhận xét chi tiết theo bộ tiêu chí của ngành: điểm tham khảo, điểm mạnh có bằng chứng từ câu trả lời và các gợi ý cụ thể để trả lời tốt hơn.",
       },
     ],
   },
   {
-    category: "Tài khoản & Dữ liệu",
+    category: "Tài khoản, Quyền riêng tư & Dữ liệu",
     items: [
       {
-        question: "Dữ liệu CV và nội dung phỏng vấn của tôi có được bảo mật không?",
+        question: "Buổi luyện tập cá nhân của tôi có bị chia sẻ cho nhà tuyển dụng không?",
         answer:
-          "Toàn bộ tệp tin CV và bản ghi câu trả lời được lưu trữ bảo mật trên hạ tầng đám mây và chỉ được liên kết trực tiếp với tài khoản của bạn theo chính sách bảo mật nghiêm ngặt. Hệ thống không chia sẻ dữ liệu cá nhân cho bên thứ ba.",
+          "Không. Mọi buổi luyện phỏng vấn cá nhân mặc định là riêng tư và không bao giờ được tự động chia sẻ với nhà tuyển dụng (HR). Nhà tuyển dụng chỉ xem được buổi phỏng vấn tuyển dụng chính thức mà bạn chủ động tham gia ứng tuyển.",
       },
       {
-        question: "Gói Miễn phí (Free) có bị giới hạn tính năng cốt lõi không?",
+        question: "Điểm số AI có phải là quyết định tuyển dụng cuối cùng không?",
         answer:
-          "Gói miễn phí cho phép bạn luyện tập 3 lượt mỗi ngày với đầy đủ chu trình: tải CV/JD, phỏng vấn giọng nói thời gian thực và nhận báo cáo đánh giá tiêu chuẩn.",
+          "Không. Điểm số và nhận xét từ AI chỉ mang tính tham khảo để hỗ trợ bạn luyện tập hoặc hỗ trợ nhà tuyển dụng tổng hợp thông tin. Quyết định tuyển dụng cuối cùng luôn thuộc về con người.",
       },
       {
-        question: "Làm thế nào để nâng cấp tài khoản hoặc liên hệ hỗ trợ?",
+        question: "Làm thế nào khi micro hoặc camera gặp trục trặc?",
         answer:
-          "Bạn có thể xem các mức gói dịch vụ tại trang Bảng giá hoặc gửi yêu cầu hỗ trợ trực tiếp từ tài khoản của bạn.",
+          "Bạn có thể kiểm tra lại quyền truy cập micro/camera trên trình duyệt, hoặc chuyển sang nhập trực tiếp câu trả lời bằng văn bản ngay trong thanh điều khiển của phòng phỏng vấn để không bị gián đoạn.",
       },
     ],
   },
 ];
 
-export default function FaqPage() {
+function FaqContent() {
   return (
-    <div className="min-h-screen bg-[#fafafa] flex flex-col justify-between text-slate-800">
-      <SiteHeader />
+    <div className="mx-auto w-full max-w-4xl space-y-8">
+      <div className="border-b border-[var(--border)] pb-5">
+        <p className="text-sm text-[var(--text-secondary)]">
+          Giải đáp nhanh về cách luyện phỏng vấn cá nhân hóa, đối chiếu hồ sơ và bảo mật dữ liệu.
+        </p>
+      </div>
 
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full">
-        {/* Header */}
-        <div className="text-center pb-12 border-b border-slate-200">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">Trung tâm trợ giúp</p>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-            Câu hỏi thường gặp
-          </h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-500 max-w-2xl mx-auto leading-relaxed">
-            Mọi thông tin cần thiết về cơ chế phân tích CV-JD, phòng phỏng vấn giọng nói và tiêu chí chấm điểm rubric.
+      <div className="space-y-8">
+        {faqGroups.map((group) => (
+          <section key={group.category} className="space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              {group.category}
+            </h2>
+            <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] ds-list-divider">
+              {group.items.map((item) => (
+                <div key={item.question} className="p-5">
+                  <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                    {item.question}
+                  </h3>
+                  <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {item.answer}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <section className="flex flex-col justify-between gap-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:flex-row sm:items-center">
+        <div>
+          <h3 className="text-base font-bold text-[var(--text-primary)]">
+            Cần hỗ trợ thêm?
+          </h3>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Gửi email cho đội ngũ hỗ trợ nếu bạn gặp sự cố kỹ thuật hoặc cần giải đáp về tài khoản.
           </p>
         </div>
+        <a
+          href="mailto:support@interviewai.vn?subject=Y%C3%AAu%20c%E1%BA%A7u%20h%E1%BB%97%20tr%E1%BB%A3%20InterviewAI"
+          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90 no-underline"
+        >
+          <Mail size={16} /> Liên hệ hỗ trợ
+        </a>
+      </section>
+    </div>
+  );
+}
 
-        {/* FAQ Categories */}
-        <div className="mt-12 space-y-12">
-          {faqGroups.map((group) => (
-            <section key={group.category} className="space-y-4">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
-                {group.category}
-              </h2>
-              <div className="grid gap-3">
-                {group.items.map((item) => (
-                  <div
-                    key={item.question}
-                    className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs"
-                  >
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                      {item.question}
-                    </h3>
-                    <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {item.answer}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+export default function FaqPage() {
+  const { user } = useUser();
 
-        {/* Contact banner */}
-        <div className="mt-14 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-xs">
-          <div className="flex items-center gap-4">
-            <img
-              src="/illustrations/interview-practice-3d.jpg"
-              alt="Hỗ trợ phỏng vấn AI 3D"
-              className="hidden sm:block h-16 w-16 rounded-2xl border border-blue-100 object-cover"
-            />
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Bạn vẫn còn thắc mắc khác?</h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Đội ngũ kỹ thuật và hỗ trợ người dùng luôn sẵn sàng giải đáp các câu hỏi về hệ thống.
-              </p>
-            </div>
-          </div>
-          <Link
-            to="/login"
-            className="inline-flex shrink-0 items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition-colors"
-          >
-            <span>Bắt đầu trải nghiệm</span>
-            <ArrowRight size={14} />
-          </Link>
+  // Keep authenticated users inside MainLayout (Sidebar + Header) so they never feel logged out
+  if (user) {
+    return (
+      <MainLayout>
+        <FaqContent />
+      </MainLayout>
+    );
+  }
+
+  return (
+    <div
+      data-theme="landing"
+      className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex flex-col justify-between"
+    >
+      <SiteHeader />
+      <main className="flex-1 px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-4xl mb-6">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            Trợ giúp &amp; Câu hỏi thường gặp
+          </h1>
         </div>
+        <FaqContent />
       </main>
-
       <SiteFooter />
     </div>
   );
