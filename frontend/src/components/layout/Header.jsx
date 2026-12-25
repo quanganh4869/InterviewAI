@@ -33,6 +33,7 @@ function getPageTitle(location, role) {
   if (location.pathname.includes("/so-sanh-cv")) return "Mức độ phù hợp với công việc";
   if (location.pathname.startsWith("/viec-lam/")) return "Chi tiết công việc";
   if (location.pathname.startsWith("/bao-cao-cv-jd/")) return "Phân tích mức độ phù hợp";
+  if (location.pathname === "/luyen-phong-van") return "Luyện phỏng vấn cá nhân hóa";
   if (location.pathname === "/luyen-tap/tao-moi") return "Chuẩn bị buổi phỏng vấn";
   if (location.pathname.startsWith("/luyen-tap/")) return "Buổi phỏng vấn";
   if (location.pathname.startsWith("/dashboard/candidates/")) return "Hồ sơ ứng viên";

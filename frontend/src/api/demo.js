@@ -1,4 +1,10 @@
-﻿export const demoEnabled = import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== "false";
+﻿import {
+  buildInterviewContextSnapshot,
+  buildPersonalizedEvaluation,
+  generatePersonalizedQuestions,
+} from "../utils/personalizationEngine.js";
+
+export const demoEnabled = import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== "false";
 const key = "interview-demo-role";
 
 export const roles = [
@@ -431,9 +437,25 @@ export function demoResponse(path, options = {}) {
       const linkedAnalysis = payload.analysis_id
         ? analyses.find((a) => a.id === Number(payload.analysis_id))
         : null;
-      const targetJobId = Number(payload.job_posting_id || linkedAnalysis?.job_posting_id || 1);
-      const job = jobs.find((j) => j.id === targetJobId) || jobs[0];
-      const roleTitle = payload.practice_config?.target_role || job.title;
+      const targetJobId = payload.job_posting_id || linkedAnalysis?.job_posting_id || null;
+      const job = targetJobId ? jobs.find((j) => j.id === Number(targetJobId)) || null : null;
+      const roleTitle = payload.practice_config?.target_role || job?.title || "Công việc tùy chọn";
+      const cvDoc = payload.cv_document_id
+        ? docs.find((d) => d.id === Number(payload.cv_document_id))
+        : null;
+      const snapshot =
+        payload.practice_config?.context_snapshot ||
+        buildInterviewContextSnapshot({
+          industryId: payload.practice_config?.industry_id,
+          roleTitle,
+          experienceLevel: payload.practice_config?.experience_level || "junior",
+          focusAreas: payload.practice_config?.focus_areas || ["comprehensive"],
+          cvFileName: cvDoc?.file_name || "",
+          customJdText: payload.practice_config?.custom_jd || "",
+          presetId: payload.practice_config?.preset_id || "standard",
+          language: payload.practice_config?.language || "vi",
+        });
+      const questionCount = Number(payload.practice_config?.question_count || 5);
       const newId = nextSessionId++;
       const created = {
         id: newId,
@@ -444,12 +466,16 @@ export function demoResponse(path, options = {}) {
         candidate_email: user.email,
         candidate_user: user,
         job_posting: job,
-        job_posting_id: job.id,
-        cv_document_id: payload.cv_document_id || linkedAnalysis?.cv_document_id || 1,
+        job_posting_id: job?.id || null,
+        cv_document_id: payload.cv_document_id || linkedAnalysis?.cv_document_id || null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        practice_config: payload.practice_config || { target_role: roleTitle, focus: "General interview", language: "vi" },
-        questions: buildSampleQuestions(newId, roleTitle),
+        practice_config: {
+          ...(payload.practice_config || {}),
+          target_role: roleTitle,
+          context_snapshot: snapshot,
+        },
+        questions: generatePersonalizedQuestions(newId, snapshot, questionCount),
         answers: [],
         evaluation: null,
       };
@@ -496,10 +522,12 @@ export function demoResponse(path, options = {}) {
       if (!session) return fail("Không tìm thấy phiên phỏng vấn.", 404);
       session.status = "completed";
       session.updated_at = new Date().toISOString();
-      session.evaluation = buildDemoEvaluation(
-        session.job_posting?.title || session.practice_config?.target_role || "Công việc",
-        85
-      );
+      const snapshot =
+        session.practice_config?.context_snapshot ||
+        buildInterviewContextSnapshot({
+          roleTitle: session.job_posting?.title || session.practice_config?.target_role || "Công việc",
+        });
+      session.evaluation = buildPersonalizedEvaluation(snapshot, session.answers);
       return Response.json({ success: true, data: session });
     }
 

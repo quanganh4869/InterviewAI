@@ -324,17 +324,9 @@ function CandidateDashboard({
             variant="primary"
             size="lg"
             disabled={isDocumentLoading}
-            onClick={hasCv ? onOpenMatch : onManageDocuments}
+            onClick={() => navigate("/luyen-phong-van")}
           >
-            {hasCv ? (
-              <>
-                <Mic size={17} /> Bắt đầu luyện phỏng vấn
-              </>
-            ) : (
-              <>
-                <FileText size={17} /> Tải hồ sơ lên
-              </>
-            )}
+            <Mic size={17} /> Bắt đầu luyện phỏng vấn
           </Button>
           <Button variant="outline" size="lg" onClick={hasCv ? onManageDocuments : onOpenMatch}>
             {hasCv ? (
@@ -393,8 +385,8 @@ function CandidateDashboard({
               Chọn nhanh ngành nghề quan tâm để luyện phỏng vấn theo tình huống thực tế.
             </p>
           </div>
-          <Button variant="ghost" size="sm" onClick={onOpenMatch}>
-            Xem tất cả công việc <ArrowRight size={14} />
+          <Button variant="ghost" size="sm" onClick={() => navigate("/luyen-phong-van")}>
+            Khám phá 34 ngành nghề <ArrowRight size={14} />
           </Button>
         </div>
 
@@ -403,7 +395,7 @@ function CandidateDashboard({
             <button
               key={topic}
               type="button"
-              onClick={() => navigate(`/viec-lam?q=${encodeURIComponent(topic)}`)}
+              onClick={() => navigate(`/luyen-phong-van?role=${encodeURIComponent(topic)}`)}
               className="min-h-[44px] rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary)] cursor-pointer"
             >
               {topic}

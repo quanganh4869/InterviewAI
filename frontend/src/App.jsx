@@ -26,6 +26,7 @@ import PricingPage from "./pages/PricingPage";
 import ProductPage from "./pages/ProductPage";
 import UserProfilePage from "./pages/UserProfilePage";
 import DesignSystemPreviewPage from "./pages/DesignSystemPreviewPage";
+import PersonalizedInterviewPage from "./pages/PersonalizedInterviewPage";
 import { UserProvider, useUser } from "./features/UserContext";
 import { NoticeModal, ChatbotWidget } from "./components/ui";
 import { AppErrorBoundary } from "./components/ui/AppErrorBoundary";
@@ -258,6 +259,14 @@ export default function App() {
             element={
               <RequireAuth allowedRoles={["user", "hr", "admin"]}>
                 <InterviewSessionDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/luyen-phong-van"
+            element={
+              <RequireAuth allowedRoles={["user", "admin"]}>
+                <PersonalizedInterviewPage />
               </RequireAuth>
             }
           />

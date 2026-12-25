@@ -48,7 +48,8 @@ export const MENU_GROUPS_BY_ROLE = {
       title: "Chuẩn bị phỏng vấn",
       items: [
         { path: "/dashboard", label: "Trang chủ", icon: LayoutDashboard },
-        { path: "/viec-lam", label: "Công việc & Luyện tập", icon: BriefcaseBusiness },
+        { path: "/luyen-phong-van", label: "Luyện phỏng vấn", icon: Video },
+        { path: "/viec-lam", label: "Việc làm & Ứng tuyển", icon: BriefcaseBusiness },
         { path: "/dashboard?screen=profileCv", label: "Hồ sơ nghề nghiệp", icon: FolderKanban },
       ],
     },
