@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import FaqPage from "./pages/FaqPage";
 import AdminDocumentsPage from "./pages/AdminDocumentsPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
@@ -28,6 +28,7 @@ import UserProfilePage from "./pages/UserProfilePage";
 import DesignSystemPreviewPage from "./pages/DesignSystemPreviewPage";
 import { UserProvider, useUser } from "./features/UserContext";
 import { NoticeModal, ChatbotWidget } from "./components/ui";
+import { AppErrorBoundary } from "./components/ui/AppErrorBoundary";
 import {
   getAccessToken,
   getAuthUser,
@@ -38,6 +39,20 @@ import {
 import { applyThemeToDocument, getStoredTheme, getThemePreference, subscribeTheme } from "./utils/themeController";
 
 const Lab = lazy(() => import("./interviewer/Lab"));
+
+function RouteErrorBoundary({ children }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const resetKey = `${location.pathname}${location.search}`;
+  return (
+    <AppErrorBoundary
+      resetKey={resetKey}
+      onGoHome={() => navigate("/dashboard", { replace: true })}
+    >
+      <Suspense fallback={<RouteLoadingState />}>{children}</Suspense>
+    </AppErrorBoundary>
+  );
+}
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -136,7 +151,8 @@ export default function App() {
       <UserProvider>
         <ScrollToTop />
         <GlobalThemeScope />
-        <Routes>
+        <RouteErrorBoundary>
+          <Routes>
           <Route path="/interviewer" element={<Suspense fallback="Đang tải…"><Lab /></Suspense>} />
           <Route path="/" element={<RootEntryPage />} />
           <Route
@@ -333,7 +349,8 @@ export default function App() {
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </RouteErrorBoundary>
 
         <NoticeModal
           isOpen={Boolean(notice)}
