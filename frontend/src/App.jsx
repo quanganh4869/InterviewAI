@@ -32,6 +32,10 @@ import CandidateCompetencyProfilePage from "./pages/CandidateCompetencyProfilePa
 import HrPipelinePage from "./pages/HrPipelinePage";
 import HrEmailTemplatesPage from "./pages/HrEmailTemplatesPage";
 import AdminIndustriesPage from "./pages/AdminIndustriesPage";
+import AdminObservabilityPage from "./pages/AdminObservabilityPage";
+import AdminIpSecurityPage from "./pages/AdminIpSecurityPage";
+import AdminLogExplorerPage from "./pages/AdminLogExplorerPage";
+import AdminAuditLogsPage from "./pages/AdminAuditLogsPage";
 import { UserProvider, useUser } from "./features/UserContext";
 import { NoticeModal, ChatbotWidget } from "./components/ui";
 import { AppErrorBoundary } from "./components/ui/AppErrorBoundary";
@@ -272,6 +276,38 @@ export default function App() {
             element={
               <RequireAuth allowedRoles={["admin"]}>
                 <AdminIndustriesPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/observability"
+            element={
+              <RequireAuth allowedRoles={["admin"]}>
+                <AdminObservabilityPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/security/ips"
+            element={
+              <RequireAuth allowedRoles={["admin"]}>
+                <AdminIpSecurityPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/logs"
+            element={
+              <RequireAuth allowedRoles={["admin"]}>
+                <AdminLogExplorerPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/audit-logs"
+            element={
+              <RequireAuth allowedRoles={["admin"]}>
+                <AdminAuditLogsPage />
               </RequireAuth>
             }
           />

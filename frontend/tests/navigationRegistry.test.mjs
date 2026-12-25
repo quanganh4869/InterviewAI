@@ -37,7 +37,11 @@ test("Role-based search strictly isolates routes across Candidate, HR, and Admin
 
   const adminItems = searchNavigationForRole("admin", "");
   assert.ok(adminItems.some((i) => i.path === "/admin/industries"));
-  assert.ok(adminItems.some((i) => i.path === "/admin/users"));
+  assert.ok(adminItems.some((i) => i.path === "/admin/observability"));
+  assert.ok(adminItems.some((i) => i.path === "/admin/security/ips"));
+  assert.ok(adminItems.some((i) => i.path === "/admin/logs"));
+  assert.ok(adminItems.some((i) => i.path === "/admin/audit-logs"));
+  assert.ok(adminItems.every((i) => i.path !== "/design-system"), "Admin must not manage UI Design System");
   assert.ok(adminItems.every((i) => !i.path.startsWith("/hr")));
 });
 

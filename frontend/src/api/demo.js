@@ -316,6 +316,29 @@ function page(items) {
   return { items, total: items.length, page: 1, page_size: 20, unread_count: 0 };
 }
 
+const demoOps = {
+  maintenance: { enabled: false, message: "Hệ thống đang bảo trì định kỳ.", updated_at: null, updated_by: null },
+  feature_flags: { personalized_interview_v2: true, ai_3d_interviewer: true, public_job_board: true },
+  ip_rules: [],
+  audit_logs: [],
+  logs: [
+    {
+      id: "req-demo-01",
+      request_id: "req-demo-01",
+      timestamp: new Date().toISOString(),
+      level: "info",
+      category: "api",
+      service: "chat-backend",
+      method: "GET",
+      endpoint: "/v1_0/admin/statistics",
+      status_code: 200,
+      latency_ms: 28.4,
+      ip: "127.0.0.1",
+      user_agent: "Demo Browser Session",
+    },
+  ],
+};
+
 function parseBody(body) {
   if (!body) return {};
   if (typeof FormData !== "undefined" && body instanceof FormData) {
@@ -347,8 +370,71 @@ export function demoResponse(path, options = {}) {
   const route = url.pathname.replace(/^.*\/v1_0\//, "");
   const payload = parseBody(options.body);
 
-  // --- POST / DELETE handlers for interactive Demo (Upload, Comparison & Interview) ---
+  // --- POST / DELETE handlers for interactive Demo (Upload, Comparison, Interview & Admin Ops) ---
   if (method === "POST") {
+    if (route === "admin/ops/ip-rules") {
+      const target = String(payload.target || "").trim();
+      if (!target) return fail("Địa chỉ IP hoặc CIDR không được để trống.", 400);
+      if (payload.rule_type === "deny" && (target === "127.0.0.1" || target === "127.0.0.1/32")) {
+        return fail("Không thể chặn địa chỉ IP hiện tại của bạn (127.0.0.1).", 400);
+      }
+      const rule = {
+        id: Math.random().toString(36).slice(2, 10),
+        target,
+        rule_type: payload.rule_type === "allow" ? "allow" : "deny",
+        reason: payload.reason || "Quản trị viên thiết lập",
+        created_by: user.email,
+        created_at: new Date().toISOString(),
+        expires_at: null,
+        active: true,
+        hit_count: 0,
+      };
+      demoOps.ip_rules.unshift(rule);
+      demoOps.audit_logs.unshift({
+        id: Math.random().toString(36).slice(2, 10),
+        timestamp: new Date().toISOString(),
+        actor: user.email,
+        action: rule.rule_type === "deny" ? "block_ip" : "allow_ip",
+        target: rule.target,
+        reason: rule.reason,
+        result: "success",
+      });
+      return Response.json({ success: true, data: rule });
+    }
+
+    if (route === "admin/ops/maintenance") {
+      demoOps.maintenance = {
+        ...demoOps.maintenance,
+        enabled: Boolean(payload.enabled),
+        updated_at: new Date().toISOString(),
+        updated_by: user.email,
+      };
+      demoOps.audit_logs.unshift({
+        id: Math.random().toString(36).slice(2, 10),
+        timestamp: new Date().toISOString(),
+        actor: user.email,
+        action: payload.enabled ? "enable_maintenance" : "disable_maintenance",
+        target: "system",
+        reason: demoOps.maintenance.message,
+        result: "success",
+      });
+      return Response.json({ success: true, data: demoOps.maintenance });
+    }
+
+    if (route === "admin/ops/feature-flags") {
+      demoOps.feature_flags[payload.key] = Boolean(payload.enabled);
+      demoOps.audit_logs.unshift({
+        id: Math.random().toString(36).slice(2, 10),
+        timestamp: new Date().toISOString(),
+        actor: user.email,
+        action: "update_feature_flag",
+        target: payload.key,
+        reason: `Đặt trạng thái = ${Boolean(payload.enabled)}`,
+        result: "success",
+      });
+      return Response.json({ success: true, data: { feature_flags: demoOps.feature_flags } });
+    }
+
     const uploadMatch = route.match(/^document\/upload\/(cv|jd)$/);
     if (uploadMatch) {
       const docType = uploadMatch[1];
@@ -535,6 +621,23 @@ export function demoResponse(path, options = {}) {
   }
 
   if (method === "DELETE") {
+    const ipRuleDel = route.match(/^admin\/ops\/ip-rules\/([^/]+)$/);
+    if (ipRuleDel) {
+      const rid = ipRuleDel[1];
+      const idx = demoOps.ip_rules.findIndex((r) => r.id === rid);
+      if (idx < 0) return fail("Không tìm thấy quy tắc IP.", 404);
+      const [removed] = demoOps.ip_rules.splice(idx, 1);
+      demoOps.audit_logs.unshift({
+        id: Math.random().toString(36).slice(2, 10),
+        timestamp: new Date().toISOString(),
+        actor: user.email,
+        action: "remove_ip_rule",
+        target: removed.target,
+        reason: "Gỡ bỏ quy tắc IP",
+        result: "success",
+      });
+      return Response.json({ success: true, data: { deleted: true, rule_id: rid } });
+    }
     const delMatch = route.match(/^interview-sessions\/(\d+)$/);
     if (delMatch) {
       const sid = Number(delMatch[1]);
@@ -576,6 +679,56 @@ export function demoResponse(path, options = {}) {
     "job-postings/hr": page(jobs),
     "cv-jd-analysis/history": page(analyses),
     notifications: page([]),
+    "admin/ops/overview": {
+      window: url.searchParams.get("window") || "1h",
+      updated_at: new Date().toISOString(),
+      service_status: "healthy",
+      uptime_seconds: 1240,
+      api_metrics: {
+        total_requests: demoOps.logs.length,
+        success_requests: demoOps.logs.filter((l) => l.status_code < 400).length,
+        failed_requests: demoOps.logs.filter((l) => l.status_code >= 400).length,
+        success_rate: 100,
+        error_rate: 0,
+        avg_latency_ms: 28.4,
+        p50_latency_ms: 28.4,
+        p95_latency_ms: 28.4,
+        p99_latency_ms: 28.4,
+        status_distribution: { "2xx": demoOps.logs.length },
+        top_endpoints: [
+          { endpoint: "GET /v1_0/admin/statistics", count: demoOps.logs.length, errors: 0, avg_latency_ms: 28.4 },
+        ],
+      },
+      runtime: {
+        python_version: "3.13 (demo)",
+        os: "Local Demo Adapter",
+        cpu_cores: null,
+        cpu_percent: null,
+        ram_percent: null,
+        memory_rss_mb: null,
+        metrics_source: "demo_adapter",
+      },
+      maintenance: demoOps.maintenance,
+      feature_flags: demoOps.feature_flags,
+      active_ip_rules_count: demoOps.ip_rules.length,
+    },
+    "admin/ops/logs": page(demoOps.logs),
+    "admin/ops/ips": {
+      items: [
+        {
+          ip: "127.0.0.1",
+          first_seen: date(0),
+          last_seen: new Date().toISOString(),
+          total_requests: demoOps.logs.length,
+          failed_requests: 0,
+          auth_failures: 0,
+          user_agent: "Demo Browser Session",
+          status: "normal",
+        },
+      ],
+    },
+    "admin/ops/ip-rules": { items: demoOps.ip_rules },
+    "admin/ops/audit-logs": page(demoOps.audit_logs),
     "admin/statistics": {
       total_users: users.length,
       total_cvs: docs.filter((d) => d.document_type === "cv").length,

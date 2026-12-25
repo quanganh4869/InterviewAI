@@ -29,6 +29,10 @@ function getPageTitle(location, role) {
   if (location.pathname === "/admin/users") return "Quản lý người dùng";
   if (location.pathname === "/admin/documents") return "Tài liệu CV & JD";
   if (location.pathname === "/admin/industries") return "Danh mục ngành nghề";
+  if (location.pathname === "/admin/observability") return "Giám sát API & Tài nguyên";
+  if (location.pathname === "/admin/security/ips") return "Quản lý IP & Truy cập";
+  if (location.pathname === "/admin/logs") return "Log Explorer";
+  if (location.pathname === "/admin/audit-logs") return "Nhật ký quản trị (Audit)";
   if (location.pathname === "/admin/interviews") return "Phiên phỏng vấn";
   if (location.pathname === "/admin/plans") return "Gói dịch vụ";
   if (location.pathname === "/hr/pipeline") return "Quy trình tuyển dụng";

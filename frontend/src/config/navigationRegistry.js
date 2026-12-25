@@ -1,6 +1,8 @@
 import {
+  Activity,
   Bookmark,
   BriefcaseBusiness,
+  ClipboardList,
   FileText,
   FolderKanban,
   HelpCircle,
@@ -9,8 +11,9 @@ import {
   Layers,
   LayoutDashboard,
   Mail,
-  Palette,
+  ScrollText,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   UserCheck,
@@ -135,30 +138,40 @@ export const NAVIGATION_REGISTRY = {
       ],
     },
     {
+      id: "admin-observability",
+      title: "Giám sát & Nhật ký",
+      collapsible: true,
+      items: [
+        { path: "/admin/observability", label: "Giám sát API & Tài nguyên", icon: Activity, keywords: ["api", "latency", "cpu", "ram", "maintenance", "flags"] },
+        { path: "/admin/logs", label: "Log Explorer", icon: ScrollText, keywords: ["logs", "request id", "error", "trace"] },
+      ],
+    },
+    {
+      id: "admin-security",
+      title: "Bảo mật & Kiểm soát",
+      collapsible: true,
+      items: [
+        { path: "/admin/security/ips", label: "Quản lý IP & Truy cập", icon: ShieldAlert, keywords: ["ip", "cidr", "block", "allowlist", "denylist", "firewall"] },
+        { path: "/admin/audit-logs", label: "Nhật ký quản trị (Audit)", icon: ClipboardList, keywords: ["audit", "history", "admin actions"] },
+      ],
+    },
+    {
       id: "admin-system",
       title: "Quản lý hệ thống",
       collapsible: true,
       items: [
         { path: "/admin/users", label: "Người dùng", icon: ShieldCheck, keywords: ["users", "role", "phan quyen"] },
         { path: "/admin/documents", label: "Tài liệu CV & JD", icon: FolderKanban, keywords: ["documents", "cv", "jd"] },
-      ],
-    },
-    {
-      id: "admin-catalog-ai",
-      title: "Danh mục & AI",
-      collapsible: true,
-      items: [
         { path: "/admin/industries", label: "Danh mục ngành nghề", icon: Layers, keywords: ["taxonomy", "nganh nghe", "vi tri"] },
-        { path: "/admin/interviews", label: "Phiên phỏng vấn", icon: Video, keywords: ["interviews", "sessions", "ai"] },
       ],
     },
     {
       id: "admin-ops",
-      title: "Dịch vụ & Vận hành",
+      title: "AI & Dịch vụ",
       collapsible: true,
       items: [
+        { path: "/admin/interviews", label: "Phiên phỏng vấn", icon: Video, keywords: ["interviews", "sessions", "ai"] },
         { path: "/admin/plans", label: "Gói dịch vụ", icon: Sparkles, keywords: ["plans", "quota", "free", "pro"] },
-        { path: "/design-system", label: "Design System", icon: Palette, keywords: ["ui", "theme", "tokens"] },
         { path: "/thong-tin-nguoi-dung", label: "Tài khoản quản trị", icon: Settings, keywords: ["settings", "account"] },
       ],
     },
