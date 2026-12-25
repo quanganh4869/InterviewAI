@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trợ Lý Phỏng Vấn AI</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem("aiia-theme") || "system";
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var resolved = pref === "dark" || (pref === "system" && prefersDark) ? "dark" : "light";
+          var root = document.documentElement;
+          root.classList.toggle("app-theme-dark", resolved === "dark");
+          root.setAttribute("data-color-mode", resolved);
+          root.setAttribute("data-theme-preference", pref);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+﻿.login-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: clamp(14px, 2.3vw, 40px);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+.login-panel {
+  width: min(85%, 406px);
+  margin: auto;
+  min-height: 100%;
+  padding-block: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 56px;
+}
+.login-back, .login-note, .login-brand, .google-action {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.login-back, .login-help, .login-note {
+  color: var(--color-text-muted);
+  font-size: .875rem;
+}
+.login-panel a:hover { color: var(--color-primary); }
+.login-brand { font-weight: 750; font-size: 1.15rem; letter-spacing: -.04em; }
+.login-brand svg { color: var(--color-primary); }
+.login-panel h1 {
+  margin: 30px 0 12px;
+  font: 700 clamp(2rem, 4vw, 3.25rem)/1.18 var(--font-display);
+  letter-spacing: -.055em;
+}
+.login-panel p { line-height: 1.7; color: var(--color-text-muted); }
+.google-action {
+  width: 100%; justify-content: center; margin: 32px 0 18px; padding: 16px;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: 12px; font-weight: 650; box-shadow: var(--shadow-sm);
+  transition: border-color .2s, box-shadow .2s;
+}
+.google-action:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
+.google-action:disabled { opacity: .65; cursor: progress; }
+.login-note { font-size: .8rem; justify-content: center; }
+.login-note svg { flex: none; color: #0d9488; }
+.login-panel .login-error { margin-bottom: 20px; color: var(--color-danger); }
+.login-image {
+  position: relative; overflow: hidden; border-radius: 24px; isolation: isolate;
+  display: flex; align-items: flex-end; padding: 4vw; color: white; background: #13263b;
+}
+.login-image img,.login-image::before { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.login-image::before { content:''; background:linear-gradient(transparent 32%,#07192bed); z-index:-1; }
+.login-image small { font-size:.75rem; letter-spacing:.16em; font-weight:600; }
+.login-image p { max-width:23ch; margin-top:16px; font:650 clamp(1.65rem,2.65vw,3.1rem)/1.28 var(--font-display); letter-spacing:-.025em; }
+@media (max-width:760px) {
+  .login-shell { grid-template-columns:1fr; }
+  .login-image { display:none; }
+  .login-panel { width:min(94%,410px); }
+}
+.demo-roles { display:grid; gap:12px; margin-top:24px; }
+.demo-roles button {
+  --demo-accent: #555da8;
+  --demo-soft: #eef0fa;
+  --demo-border: #dcdff0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 18px; text-align:left; border-radius:14px;
+  background:var(--color-surface); border:1px solid var(--color-border);
+  cursor:pointer; transition:border-color .18s, background-color .18s, box-shadow .18s;
+}
+.demo-roles button.demo-role-hr { --demo-accent:#476b55; --demo-soft:#e8efe7; --demo-border:#d4e1d5; }
+.demo-roles button.demo-role-admin { --demo-accent:#42658f; --demo-soft:#e5edf7; --demo-border:#d0dfef; }
+.app-theme-dark .demo-roles button { --demo-accent:#a5ace8; --demo-soft:#2d3250; --demo-border:rgba(165, 172, 232, 0.36); }
+.app-theme-dark .demo-roles button.demo-role-hr { --demo-accent:#a3c4ae; --demo-soft:#2c4034; --demo-border:rgba(163, 196, 174, 0.36); }
+.app-theme-dark .demo-roles button.demo-role-admin { --demo-accent:#a0bde3; --demo-soft:#293c53; --demo-border:rgba(160, 189, 227, 0.36); }
+.demo-roles button:is(:hover,:focus-visible) { border-color:var(--demo-border); background:var(--demo-soft); box-shadow:var(--shadow-sm); }
+.demo-role-title { display:inline-flex; align-items:center; gap:12px; font-size:0.95rem; color:var(--color-text); }
+.demo-role-dot { width:10px; height:10px; border-radius:999px; background:var(--demo-accent); flex-shrink:0; }
+.demo-role-arrow { color:var(--demo-accent); font-weight:700; }
+.demo-switch { max-width:180px; height:36px; padding:0 10px; font-size:13px; font-weight:600; border-radius:9px; background:var(--color-surface); color:var(--color-text); border:1px solid var(--color-border); cursor:pointer; outline:none; }
+.demo-switch:focus { border-color:var(--color-primary); }
+@media(max-width:650px){.header-modern:has(.demo-switch){flex-wrap:wrap}.header-right:has(.demo-switch){width:100%;justify-content:flex-end}.demo-switch{min-width:0;flex:1;margin-right:auto}}

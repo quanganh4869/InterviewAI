@@ -1,0 +1,20 @@
+﻿.lan-lab{max-width:1320px;margin:auto;padding:clamp(14px,3vw,46px);color:var(--color-text,inherit)}
+.lan-lab header,.lan-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lan-lab header{justify-content:space-between;margin-bottom:20px}
+.lan-lab h1{font-size:clamp(20px,3vw,30px);font-weight:750}
+.lan-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(310px,1fr);gap:20px;align-items:start}
+.lan-stage{position:relative;aspect-ratio:1.55;overflow:hidden;background:#16222b;border-radius:20px;margin-bottom:14px}
+.lan-stage strong{position:absolute;bottom:14px;left:14px;padding:6px 14px;border-radius:30px;color:white;background:#101921dc}
+.lan-panel{display:grid;gap:14px;padding:20px;border:1px solid var(--color-border,#8999ab);border-radius:20px;background:var(--color-surface);font-size:14px}
+.lan-panel label{display:grid;gap:8px;font-weight:600}
+.lan-panel :is(textarea,select,button){padding:10px;border:1px solid var(--color-border,#8392a3);border-radius:10px;color:inherit;background:var(--color-surface);font-weight:500;max-width:100%}
+.lan-panel button{cursor:pointer;transition:background .18s}
+.lan-panel button:disabled{opacity:.64;cursor:default}
+.lan-panel button:is(:hover,[aria-current=true],[aria-pressed=true]),.lan-controls button:first-child{background:#145e54;color:white}
+.lan-track{display:flex;flex-wrap:wrap;gap:4px;max-height:138px;overflow:auto}
+.lan-track button{font-size:12px;padding:5px}
+.lan-panel input{accent-color:#258875;width:100%}
+@media(max-width:820px){.lan-grid{grid-template-columns:100%}.lan-stage{aspect-ratio:1.2}}
+.lan-panel,.lan-panel label{grid-template-columns:minmax(0,1fr)}
+.lan-panel :is(select,textarea,label,input){min-width:0;width:100%}
+.lan-grid>section{min-width:0}

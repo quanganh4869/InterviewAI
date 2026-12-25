@@ -1,0 +1,65 @@
+.main-layout {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text-primary);
+  transition: background var(--ds-transition), color var(--ds-transition);
+}
+
+.main-layout.layout-sidebar {
+  display: flex;
+}
+
+.main-layout.layout-topnav {
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.page-content {
+  flex: 1;
+  padding: 2rem clamp(1.25rem, 2.5vw, 2.5rem) 3rem;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Contextual widths: User = focused consumer experience; HR & Admin = wide operational workspace */
+.role-shell-user .page-content {
+  max-width: 1200px;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.role-shell-hr .page-content,
+.role-shell-admin .page-content {
+  max-width: 1640px;
+}
+
+@media (min-width: 1920px) {
+  .role-shell-hr .page-content,
+  .role-shell-admin .page-content {
+    max-width: 1760px;
+  }
+}
+
+.page-content-topnav {
+  max-width: 1240px;
+  padding: 2rem 2rem 3rem;
+}
+
+@media (max-width: 900px) {
+  .main-layout.layout-sidebar {
+    flex-direction: column;
+  }
+
+  .page-content,
+  .page-content-topnav {
+    padding: 1.25rem 1rem 2.25rem;
+  }
+}

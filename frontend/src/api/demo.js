@@ -1,0 +1,589 @@
+﻿export const demoEnabled = import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== "false";
+const key = "interview-demo-role";
+
+export const roles = [
+  { role: "user", label: "Ứng viên", name: "Nguyễn Minh Anh", hint: "Quản lý hồ sơ, tìm việc và luyện phỏng vấn" },
+  { role: "HR", label: "Nhà tuyển dụng", name: "Lê Thanh Hà", hint: "Quản lý vị trí tuyển dụng và ứng viên" },
+  { role: "admin", label: "Quản trị viên", name: "Trần Quốc Bảo", hint: "Xem thống kê, người dùng và gói dịch vụ" },
+];
+
+const date = (days) => new Date(Date.now() - days * 86400000).toISOString();
+
+const users = roles.map(({ role, name }, i) => ({
+  id: i + 1,
+  role,
+  name,
+  email: `${role.toLowerCase()}@example.test`,
+  plan_id: 1,
+  plan_name: "free",
+  needs_role_plan_setup: false,
+  is_active: true,
+  created_at: date(i + 4),
+}));
+
+export const demoUser = () => {
+  if (!demoEnabled) return null;
+  const storedRole = sessionStorage.getItem(key);
+  if (storedRole) return users.find((u) => u.role === storedRole) || users[0];
+  return null;
+};
+
+export function chooseRole(role) {
+  if (!demoEnabled) return;
+  if (users.some((u) => u.role === role)) sessionStorage.setItem(key, role);
+  else sessionStorage.removeItem(key);
+  location.assign(demoUser() ? "/dashboard" : "/login");
+}
+
+const jobs = [
+  {
+    id: 1,
+    title: "Chuyên viên Kinh doanh B2B",
+    company: "An Phát Solutions",
+    location: "TP.HCM",
+    description:
+      "Tìm kiếm, tư vấn giải pháp cho khách hàng doanh nghiệp, xây dựng mối quan hệ dài hạn và đạt mục tiêu doanh số theo quý.",
+    requirements:
+      "Kỹ năng giao tiếp và đàm phán tốt, có kinh nghiệm tư vấn bán hàng từ 1 năm trở lên, chủ động trong công việc.",
+    work_type: "Toàn thời gian",
+    level: "Junior / Middle",
+    status: "published",
+    created_at: date(1),
+  },
+  {
+    id: 2,
+    title: "Chuyên viên Chăm sóc Khách hàng",
+    company: "Nova Retail",
+    location: "Hà Nội",
+    description:
+      "Tiếp nhận và giải đáp thắc mắc khách hàng đa kênh, xử lý khiếu nại chuyên nghiệp và phối hợp cùng đội vận hành cải thiện trải nghiệm.",
+    requirements:
+      "Giọng nói rõ ràng, kiên nhẫn, kỹ năng giải quyết tình huống tốt và sử dụng thành thạo công cụ văn phòng.",
+    work_type: "Hybrid",
+    level: "Junior",
+    status: "published",
+    created_at: date(2),
+  },
+  {
+    id: 3,
+    title: "Frontend Developer",
+    company: "Orbit Tech",
+    location: "Đà Nẵng",
+    description:
+      "Phối hợp cùng nhóm sản phẩm xây dựng giao diện web hiện đại, tối ưu trải nghiệm người dùng và hiệu năng tải trang.",
+    requirements:
+      "Thành thạo React, JavaScript/TypeScript, CSS responsive và có tư duy thiết kế giao diện sạch sẽ.",
+    work_type: "Hybrid",
+    level: "Junior",
+    status: "published",
+    created_at: date(3),
+  },
+];
+
+const docs = [
+  {
+    id: 1,
+    user_id: 1,
+    document_type: "cv",
+    created_at: date(1),
+    file_name: "Nguyen_Minh_Anh_Ho_So.pdf",
+    metadata_json: {
+      title: jobs[0].title,
+      company: jobs[0].company,
+      target_role: jobs[0].title,
+      summary: "2 năm kinh nghiệm tư vấn khách hàng doanh nghiệp và phát triển thị trường.",
+    },
+  },
+  {
+    id: 2,
+    user_id: 2,
+    document_type: "jd",
+    created_at: date(1),
+    file_name: "Mo_Ta_Cong_Viec_Kinh_Doanh_B2B.pdf",
+    metadata_json: {
+      title: jobs[0].title,
+      company: jobs[0].company,
+      target_role: jobs[0].title,
+      summary: jobs[0].description,
+    },
+  },
+];
+
+function buildSampleQuestions(sessionId, roleTitle) {
+  return [
+    {
+      id: sessionId * 100 + 1,
+      session_id: sessionId,
+      order_index: 1,
+      question_order: 1,
+      category: "Mở đầu",
+      question_text: `Chào bạn, bạn hãy giới thiệu ngắn gọn về bản thân và lý do bạn quan tâm đến vị trí ${roleTitle}?`,
+      expected_points: ["Trình bày mạch lạc kinh nghiệm liên quan", "Thể hiện động lực rõ ràng với công việc"],
+    },
+    {
+      id: sessionId * 100 + 2,
+      session_id: sessionId,
+      order_index: 2,
+      question_order: 2,
+      category: "Tình huống thực tế",
+      question_text:
+        "Hãy kể về một tình huống khó khăn bạn từng gặp với khách hàng hoặc đồng nghiệp và cách bạn đã xử lý.",
+      expected_points: ["Mô tả rõ bối cảnh (STAR)", "Nêu hành động cụ thể và kết quả đo lường được"],
+    },
+    {
+      id: sessionId * 100 + 3,
+      session_id: sessionId,
+      order_index: 3,
+      question_order: 3,
+      category: "Chuyên môn",
+      question_text: `Theo bạn, 3 yếu tố quan trọng nhất để làm tốt vai trò ${roleTitle} trong 90 ngày đầu tiên là gì?`,
+      expected_points: ["Hiểu đúng mục tiêu công việc", "Có kế hoạch hành động thực tế"],
+    },
+    {
+      id: sessionId * 100 + 4,
+      session_id: sessionId,
+      order_index: 4,
+      question_order: 4,
+      category: "Tổng kết",
+      question_text: "Bạn có câu hỏi nào muốn trao đổi thêm về môi trường làm việc hoặc kỳ vọng cho vị trí này không?",
+      expected_points: ["Đặt câu hỏi thể hiện sự tìm hiểu kỹ về công việc"],
+    },
+  ];
+}
+
+function buildDemoEvaluation(roleTitle, overall = 84) {
+  return {
+    overall_score: overall,
+    communication_score: Math.min(96, overall + 2),
+    technical_score: Math.max(68, overall - 3),
+    jd_alignment_score: Math.min(95, overall + 4),
+    evaluation: {
+      summary: `Ứng viên thể hiện phong thái tự tin, trả lời có trọng tâm và bám sát yêu cầu thực tế của vị trí ${roleTitle}.`,
+      strengths: [
+        "Cách diễn đạt rõ ràng, mạch lạc và giữ được nhịp giao tiếp tự nhiên.",
+        "Biết liên hệ ví dụ thực tế từ kinh nghiệm làm việc trước đây.",
+      ],
+      improvements: [
+        "Nên bổ sung thêm số liệu cụ thể về kết quả đạt được ở phần xử lý tình huống.",
+        "Có thể tóm tắt ngắn gọn hơn ở câu trả lời giới thiệu bản thân (khoảng 60–90 giây).",
+      ],
+      hiring_recommendation: overall >= 80 ? "Phù hợp — Đề xuất phỏng vấn vòng tiếp theo" : "Cân nhắc — Cần trao đổi thêm về chuyên môn",
+    },
+  };
+}
+
+let nextDocId = 3;
+
+let nextSessionId = 4;
+const sessions = [
+  {
+    id: 1,
+    session_type: "official",
+    status: "completed",
+    candidate_user_id: 101,
+    candidate_name: "Trần Hải Nam",
+    candidate_email: "hainam.demo@example.test",
+    candidate_user: { ...users[0], id: 101, name: "Trần Hải Nam", email: "hainam.demo@example.test" },
+    job_posting: jobs[0],
+    job_posting_id: jobs[0].id,
+    cv_document_id: 1,
+    created_at: date(1),
+    updated_at: date(1),
+    practice_config: { target_role: jobs[0].title, focus: "General interview", language: "vi" },
+    questions: buildSampleQuestions(1, jobs[0].title),
+    answers: [
+      {
+        id: 101,
+        question_id: 101,
+        transcript:
+          "Tôi có 2 năm kinh nghiệm tư vấn khách hàng doanh nghiệp, từng duy trì tỷ lệ gia hạn hợp đồng đạt 92% trong năm gần nhất.",
+        duration_seconds: 52,
+      },
+      {
+        id: 102,
+        question_id: 102,
+        transcript:
+          "Khi khách hàng không hài lòng về tiến độ triển khai, tôi chủ động lắng nghe, lập kế hoạch khắc phục trong 48 giờ và giữ lại được hợp đồng.",
+        duration_seconds: 68,
+      },
+    ],
+    evaluation: buildDemoEvaluation(jobs[0].title, 86),
+  },
+  {
+    id: 2,
+    session_type: "official",
+    status: "completed",
+    candidate_user_id: 102,
+    candidate_name: "Phạm Gia Huy",
+    candidate_email: "giahuy.demo@example.test",
+    candidate_user: { ...users[0], id: 102, name: "Phạm Gia Huy", email: "giahuy.demo@example.test" },
+    job_posting: jobs[0],
+    job_posting_id: jobs[0].id,
+    cv_document_id: 1,
+    created_at: date(2),
+    updated_at: date(2),
+    practice_config: { target_role: jobs[0].title, focus: "Behavioral & STAR", language: "vi" },
+    questions: buildSampleQuestions(2, jobs[0].title),
+    answers: [
+      {
+        id: 201,
+        question_id: 201,
+        transcript:
+          "Tôi xuất phát từ chăm sóc khách hàng và chuyển sang kinh doanh được 1 năm, mạnh về lắng nghe nhu cầu và theo sát sau bán hàng.",
+        duration_seconds: 48,
+      },
+    ],
+    evaluation: buildDemoEvaluation(jobs[0].title, 78),
+  },
+  {
+    id: 3,
+    session_type: "practice",
+    status: "completed",
+    candidate_user_id: 1,
+    candidate_name: "Nguyễn Minh Anh",
+    candidate_email: "user@example.test",
+    candidate_user: users[0],
+    job_posting: jobs[1],
+    job_posting_id: jobs[1].id,
+    cv_document_id: 1,
+    created_at: date(3),
+    updated_at: date(3),
+    practice_config: { target_role: jobs[1].title, focus: "General interview", language: "vi" },
+    questions: buildSampleQuestions(3, jobs[1].title),
+    answers: [
+      {
+        id: 301,
+        question_id: 301,
+        transcript:
+          "Tôi yêu thích công việc hỗ trợ khách hàng và luôn ưu tiên lắng nghe để giải quyết triệt để vấn đề ngay lần liên hệ đầu tiên.",
+        duration_seconds: 44,
+      },
+    ],
+    evaluation: buildDemoEvaluation(jobs[1].title, 82),
+  },
+];
+
+let nextAnalysisId = 2;
+const analyses = [
+  {
+    id: 1,
+    cv_document_id: 1,
+    job_posting_id: 1,
+    job_title: jobs[0].title,
+    company_name: jobs[0].company,
+    cv_file_name: docs[0].file_name,
+    overall_score: 84,
+    score_breakdown: {
+      semantic_score: 86,
+      skill_score: 82,
+      experience_score: 80,
+      confidence: 88,
+    },
+    skill_gap: {
+      matched_hard_skills: ["Tư vấn khách hàng B2B", "Đàm phán hợp đồng", "Quản lý CRM", "Trình bày giải pháp"],
+      missing_hard_skills: ["Phân tích phễu doanh thu theo quý", "Tiếng Anh thương mại nâng cao"],
+    },
+    executive_summary:
+      "Hồ sơ của bạn phù hợp cao (84/100) với vị trí Chuyên viên Kinh doanh B2B. Kinh nghiệm tư vấn và chăm sóc khách hàng doanh nghiệp là điểm mạnh rõ rệt.",
+    deep_experience_alignment:
+      "Kinh nghiệm 2 năm làm việc trực tiếp với khách hàng doanh nghiệp đáp ứng tốt yêu cầu cốt lõi của vị trí. Nếu bổ sung thêm các con số đo lường doanh số và tỷ lệ chuyển đổi trong CV, hồ sơ sẽ thuyết phục hơn nữa.",
+    actionable_recommendations: [
+      "Bổ sung 2–3 con số cụ thể về doanh số hoặc tỷ lệ giữ chân khách hàng trong phần kinh nghiệm.",
+      "Chuẩn bị trước một tình huống đàm phán thành công theo cấu trúc Hoàn cảnh – Hành động – Kết quả.",
+      "Luyện tập trả lời câu hỏi về cách xử lý khi khách hàng từ chối vì ngân sách.",
+    ],
+    created_at: date(1),
+  },
+];
+
+const plans = ["free", "pro", "ultra"].map((name, i) => ({
+  id: i + 1,
+  name,
+  price: [0, 99000, 199000][i],
+  description: "Gói minh họa",
+  practice_sessions_per_day: i + 1,
+  cv_upload_limit: 5,
+  jd_upload_limit: 5,
+}));
+
+function page(items) {
+  return { items, total: items.length, page: 1, page_size: 20, unread_count: 0 };
+}
+
+function parseBody(body) {
+  if (!body) return {};
+  if (typeof FormData !== "undefined" && body instanceof FormData) {
+    const obj = {};
+    body.forEach((value, k) => {
+      obj[k] = value;
+    });
+    return obj;
+  }
+  if (typeof body === "string") {
+    try {
+      return JSON.parse(body);
+    } catch {
+      return {};
+    }
+  }
+  return body;
+}
+
+export function demoResponse(path, options = {}) {
+  const user = demoUser();
+  const fail = (message = "Không tìm thấy dữ liệu demo phù hợp.", status = 400) =>
+    Response.json({ success: false, message }, { status });
+
+  if (!user) return fail("Vui lòng chọn vai trò demo trước khi sử dụng.", 401);
+
+  const method = (options.method || "GET").toUpperCase();
+  const url = new URL(path, location.origin);
+  const route = url.pathname.replace(/^.*\/v1_0\//, "");
+  const payload = parseBody(options.body);
+
+  // --- POST / DELETE handlers for interactive Demo (Upload, Comparison & Interview) ---
+  if (method === "POST") {
+    const uploadMatch = route.match(/^document\/upload\/(cv|jd)$/);
+    if (uploadMatch) {
+      const docType = uploadMatch[1];
+      const fileObj = payload.file;
+      const fileName =
+        (fileObj && typeof fileObj === "object" && fileObj.name) ||
+        (docType === "cv" ? `Ho_So_Demo_${nextDocId}.pdf` : `Mo_Ta_Cong_Viec_${nextDocId}.pdf`);
+      const newDoc = {
+        id: nextDocId++,
+        document_id: nextDocId - 1,
+        user_id: user.id,
+        document_type: docType,
+        created_at: new Date().toISOString(),
+        file_name: fileName,
+        name: fileName,
+        metadata_json: {
+          title: payload.title || payload.target_role || jobs[0].title,
+          company: payload.company || jobs[0].company,
+          target_role: payload.target_role || payload.title || jobs[0].title,
+          summary: payload.summary || "Tài liệu tải lên trong chế độ xem thử.",
+        },
+      };
+      docs.unshift(newDoc);
+      return Response.json({ success: true, data: newDoc });
+    }
+
+    if (route === "cv-jd-analysis/analyze") {
+      const job = jobs.find((j) => j.id === Number(payload.job_posting_id)) || jobs[0];
+      const cv = docs.find((d) => d.id === Number(payload.cv_document_id)) || docs[0];
+      const created = {
+        ...analyses[0],
+        id: nextAnalysisId++,
+        cv_document_id: cv.id,
+        job_posting_id: job.id,
+        job_title: job.title,
+        company_name: job.company,
+        cv_file_name: cv.file_name,
+        executive_summary: `Hồ sơ của bạn đạt mức phù hợp 84/100 với vị trí ${job.title} tại ${job.company}. Kinh nghiệm và kỹ năng giao tiếp đáp ứng tốt yêu cầu chính.`,
+        created_at: new Date().toISOString(),
+      };
+      analyses.unshift(created);
+      return Response.json({ success: true, data: created });
+    }
+
+    if (route === "interview-sessions/compare") {
+      const ids = Array.isArray(payload.session_ids) ? payload.session_ids.map(Number) : [];
+      const selected = sessions.filter((s) => ids.includes(s.id));
+      const pool = selected.length >= 2 ? selected : sessions.slice(0, 2);
+      const candidates = pool.map((s) => {
+        const ev = s.evaluation || buildDemoEvaluation(s.job_posting?.title || "Vị trí", 80);
+        return {
+          session_id: s.id,
+          name: s.candidate_name || s.candidate_user?.name || `Ứng viên #${s.id}`,
+          overall_score: ev.overall_score ?? 80,
+          technical_score: ev.technical_score ?? 78,
+          communication_score: ev.communication_score ?? 82,
+          jd_alignment_score: ev.jd_alignment_score ?? 84,
+          strengths: ev.evaluation?.strengths || [
+            "Trả lời có cấu trúc, dễ theo dõi.",
+            "Thể hiện sự chủ động và hiểu rõ yêu cầu công việc.",
+          ],
+          weaknesses: ev.evaluation?.improvements || [
+            "Cần bổ sung thêm số liệu chứng minh kết quả cụ thể.",
+          ],
+          jd_fit_analysis: `Phù hợp tốt với vị trí ${s.job_posting?.title || "ứng tuyển"}, đáp ứng các tiêu chí giao tiếp và xử lý tình huống.`,
+        };
+      });
+      const sorted = [...candidates].sort((a, b) => b.overall_score - a.overall_score);
+      const top = sorted[0];
+      return Response.json({
+        success: true,
+        data: {
+          comparison_summary: `So sánh ${candidates.length} buổi phỏng vấn cho thấy ${top.name} (Phiên #${top.session_id}) có mức độ thể hiện nổi bật nhất với ${top.overall_score}/100 điểm, đặc biệt ở khả năng gắn kết câu trả lời với yêu cầu công việc.`,
+          candidates,
+          comparison_matrix: {
+            technical_depth: `${top.name} trình bày quy trình làm việc rõ ràng và nêu được cách xử lý tình huống thực tế cụ thể hơn so với các phiên còn lại.`,
+            communication: "Cả các phiên đối chiếu đều giữ nhịp trao đổi mạch lạc, tôn trọng người nghe và trả lời đúng trọng tâm câu hỏi.",
+            problem_solving: `${top.name} có hướng tiếp cận vấn đề theo từng bước cụ thể, trong khi các phiên khác nên bổ sung thêm phương án dự phòng.`,
+          },
+          final_verdict: `Đề xuất ưu tiên trao đổi vòng tiếp theo với ${top.name} (Phiên #${top.session_id}). Lưu ý: đây là nhận xét tham khảo từ AI, quyết định cuối cùng thuộc về nhà tuyển dụng.`,
+        },
+      });
+    }
+
+    if (route === "interview-sessions") {
+      const linkedAnalysis = payload.analysis_id
+        ? analyses.find((a) => a.id === Number(payload.analysis_id))
+        : null;
+      const targetJobId = Number(payload.job_posting_id || linkedAnalysis?.job_posting_id || 1);
+      const job = jobs.find((j) => j.id === targetJobId) || jobs[0];
+      const roleTitle = payload.practice_config?.target_role || job.title;
+      const newId = nextSessionId++;
+      const created = {
+        id: newId,
+        session_type: payload.session_type || "practice",
+        status: "in_progress",
+        candidate_user_id: user.id,
+        candidate_name: user.name,
+        candidate_email: user.email,
+        candidate_user: user,
+        job_posting: job,
+        job_posting_id: job.id,
+        cv_document_id: payload.cv_document_id || linkedAnalysis?.cv_document_id || 1,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        practice_config: payload.practice_config || { target_role: roleTitle, focus: "General interview", language: "vi" },
+        questions: buildSampleQuestions(newId, roleTitle),
+        answers: [],
+        evaluation: null,
+      };
+      sessions.unshift(created);
+      return Response.json({ success: true, data: created });
+    }
+
+    const genMatch = route.match(/^interview-sessions\/(\d+)\/questions\/generate$/);
+    if (genMatch) {
+      const sid = Number(genMatch[1]);
+      const session = sessions.find((s) => s.id === sid);
+      if (!session) return fail("Không tìm thấy phiên phỏng vấn.", 404);
+      if (!session.questions?.length) {
+        session.questions = buildSampleQuestions(sid, session.job_posting?.title || "Công việc");
+      }
+      return Response.json({ success: true, data: session });
+    }
+
+    const ansMatch = route.match(/^interview-sessions\/(\d+)\/answers$/);
+    if (ansMatch) {
+      const sid = Number(ansMatch[1]);
+      const session = sessions.find((s) => s.id === sid);
+      if (!session) return fail("Không tìm thấy phiên phỏng vấn.", 404);
+      const qid = Number(payload.question_id);
+      const transcript =
+        String(payload.client_transcript || "").trim() ||
+        "Tôi đã trình bày kinh nghiệm liên quan và cách xử lý tình huống thực tế trong công việc.";
+      const answer = {
+        id: Date.now(),
+        session_id: sid,
+        question_id: qid,
+        transcript,
+        duration_seconds: Number(payload.duration_seconds || 35),
+        created_at: new Date().toISOString(),
+      };
+      session.answers = [...(session.answers || []).filter((a) => a.question_id !== qid), answer];
+      return Response.json({ success: true, data: answer });
+    }
+
+    const finishMatch = route.match(/^interview-sessions\/(\d+)\/finish$/);
+    if (finishMatch) {
+      const sid = Number(finishMatch[1]);
+      const session = sessions.find((s) => s.id === sid);
+      if (!session) return fail("Không tìm thấy phiên phỏng vấn.", 404);
+      session.status = "completed";
+      session.updated_at = new Date().toISOString();
+      session.evaluation = buildDemoEvaluation(
+        session.job_posting?.title || session.practice_config?.target_role || "Công việc",
+        85
+      );
+      return Response.json({ success: true, data: session });
+    }
+
+    return fail("Thao tác này hiện chỉ hỗ trợ ở chế độ kết nối máy chủ thật.");
+  }
+
+  if (method === "DELETE") {
+    const delMatch = route.match(/^interview-sessions\/(\d+)$/);
+    if (delMatch) {
+      const sid = Number(delMatch[1]);
+      const idx = sessions.findIndex((s) => s.id === sid);
+      if (idx >= 0) sessions.splice(idx, 1);
+      return Response.json({ success: true, data: { deleted: true, id: sid } });
+    }
+    return fail("Thao tác xóa này hiện chỉ hỗ trợ ở máy chủ thật.");
+  }
+
+  // --- GET handlers ---
+  const id = Number(route.split("/").at(-1));
+  const type = url.searchParams.get("document_type");
+  const role = url.searchParams.get("role");
+  const search = (url.searchParams.get("search") || "").toLowerCase();
+
+  const entries = {
+    "user/me": user,
+    "user/plans": plans,
+    "admin/plans": plans,
+    document: docs.filter((d) => !type || d.document_type === type),
+    "admin/documents": page(docs),
+    "admin/users": page(
+      users.filter(
+        (u) => (!role || u.role === role) && `${u.name} ${u.email}`.toLowerCase().includes(search)
+      )
+    ),
+    "admin/interviews": page(sessions),
+    "interview-sessions/hr": page(sessions.filter((s) => s.session_type === "official")),
+    "interview-sessions/my": page(sessions.filter((s) => s.candidate_user_id === user.id)),
+    "job-postings/public": page(jobs),
+    "job-postings/hr": page(jobs),
+    "cv-jd-analysis/history": page(analyses),
+    notifications: page([]),
+    "admin/statistics": {
+      total_users: users.length,
+      total_cvs: docs.filter((d) => d.document_type === "cv").length,
+      total_jds: jobs.length,
+      total_interviews: sessions.length,
+      role_distribution: { user: 1, HR: 1, admin: 1 },
+      plan_distribution: { free: 3 },
+      daily_interviews: Array.from({ length: 7 }, (_, i) => ({
+        date: date(6 - i).slice(0, 10),
+        count: i === 4 ? 1 : i === 5 ? 2 : 0,
+      })),
+    },
+  };
+
+  let data = entries[route];
+
+  if (route.startsWith("job-postings/") && id) {
+    data = jobs.find((j) => j.id === id);
+  }
+  if (route.startsWith("cv-jd-analysis/") && id) {
+    data = analyses.find((a) => a.id === id) || analyses[0];
+  }
+  const reportMatch = route.match(/^interview-sessions\/(\d+)\/report$/);
+  if (reportMatch) {
+    const sid = Number(reportMatch[1]);
+    const session = sessions.find((s) => s.id === sid) || sessions[0];
+    data = {
+      ...session,
+      session,
+      evaluation: session.evaluation || buildDemoEvaluation(session.job_posting?.title || "Công việc", 84),
+    };
+  } else if (route.startsWith("interview-sessions/") && id) {
+    data = sessions.find((s) => s.id === id);
+  }
+  if (/^admin\/users\/\d+\/details$/.test(route)) {
+    const account = users.find((u) => u.id === Number(route.split("/")[2]));
+    data = {
+      ...account,
+      user: account,
+      documents: docs.filter((d) => d.user_id === account?.id),
+      interviews: account?.id === 1 ? sessions : [],
+    };
+  }
+
+  return data ? Response.json({ success: true, data }) : fail();
+}

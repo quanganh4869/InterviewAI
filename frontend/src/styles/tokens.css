@@ -1,0 +1,467 @@
+/* ==========================================================================
+   AI Job Interview — Role-based Design System Tokens
+   Architecture:
+     1. Global Tokens (Typography, Radius 8-14px, Shadows, Transitions)
+     2. Brand Tokens
+     3. Global Semantic Tokens (Role-independent business statuses)
+     4. Role Tokens (Landing, User/Candidate, HR/Recruiter, Admin)
+     5. Component Tokens & Legacy Variable Aliases
+   ========================================================================== */
+
+:root {
+  /* 1. Global Tokens */
+  --ds-font-sans: "Inter Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ds-font-display: var(--ds-font-sans);
+
+  /* Typography Scale */
+  --ds-text-display: clamp(2.25rem, 3.2vw, 3rem);
+  --ds-text-page: clamp(1.75rem, 2.2vw, 2rem);
+  --ds-text-section: 1.25rem;
+  --ds-text-subheading: 1rem;
+  --ds-text-body: 0.9375rem;
+  --ds-text-secondary: 0.875rem;
+  --ds-text-meta: 0.78125rem;
+
+  /* Spacing Scale (4/8px rhythm) */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+  --ds-space-12: 48px;
+  --ds-space-16: 64px;
+
+  --ds-radius-xs: 6px;
+  --ds-radius-sm: 8px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 14px;
+  --ds-radius-pill: 9999px;
+
+  --ds-shadow-xs: 0 1px 2px rgba(24, 30, 44, 0.04);
+  --ds-shadow-sm: 0 2px 8px rgba(24, 30, 44, 0.05);
+  --ds-shadow-md: 0 10px 26px -6px rgba(24, 30, 44, 0.08);
+
+  --ds-transition: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 2. Brand Tokens */
+  --brand-sand-bg: #f9f7f3;
+  --brand-sand-soft: #f0ebe3;
+  --brand-sand-border: #e5dbce;
+  --brand-indigo-accent: #747cc5;
+  --brand-indigo-action: #555da8;
+  --brand-sage-accent: #789783;
+  --brand-sage-action: #476b55;
+  --brand-slate-accent: #7195c2;
+  --brand-slate-action: #42658f;
+
+  /* 3. Global Semantic Color System (Role-Independent) */
+  --semantic-success-bg: #e8f3ec;
+  --semantic-success-fg: #286749;
+  --semantic-success-border: #c3e2cf;
+
+  --semantic-warning-bg: #fff4df;
+  --semantic-warning-fg: #8a5a17;
+  --semantic-warning-border: #f3d7a4;
+
+  --semantic-error-bg: #fcebec;
+  --semantic-error-fg: #a63d48;
+  --semantic-error-border: #f2c4c8;
+
+  --semantic-info-bg: #eaf1fc;
+  --semantic-info-fg: #345d96;
+  --semantic-info-border: #c4d8f5;
+
+  --semantic-neutral-bg: #f0f2f5;
+  --semantic-neutral-fg: #525d6d;
+  --semantic-neutral-border: #dce1e8;
+
+  /* 4. Default Role Tokens (User/Candidate Soft Indigo fallback) */
+  --background: #f7f8fc;
+  --surface: #ffffff;
+  --surface-hover: #f1f3fa;
+  --surface-secondary: #eef0fa;
+  --primary: #555da8;
+  --primary-hover: #464d94;
+  --primary-accent: #747cc5;
+  --primary-soft: #eef0fa;
+  --primary-border: #dcdff0;
+  --primary-foreground: #ffffff;
+  --text-primary: #252b42;
+  --text-secondary: #475069;
+  --text-muted: #69738c;
+  --border: #dcdff0;
+  --focus-ring: rgba(116, 124, 197, 0.26);
+  --sidebar-background: #ffffff;
+  --sidebar-active: #eef0fa;
+  --sidebar-active-text: #555da8;
+  --header-background: rgba(255, 255, 255, 0.9);
+  --chart-1: #555da8;
+  --chart-2: #747cc5;
+  --chart-3: #9aa1db;
+  --chart-4: #c6cae8;
+
+  /* 5. Component & System Aliases */
+  --font-family: var(--ds-font-sans);
+  --font-display: var(--ds-font-display);
+  --radius-xs: var(--ds-radius-xs);
+  --radius-sm: var(--ds-radius-sm);
+  --radius: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --shadow-xs: var(--ds-shadow-xs);
+  --shadow-sm: var(--ds-shadow-sm);
+  --shadow-md: var(--ds-shadow-md);
+  --transition: var(--ds-transition);
+
+  --color-bg: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-muted: var(--surface-secondary);
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-hover);
+  --color-primary-accent: var(--primary-accent);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-border: var(--primary-border);
+  --color-primary-ring: var(--focus-ring);
+  --color-border: var(--border);
+  --color-text: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --color-success: var(--semantic-success-fg);
+  --color-success-soft: var(--semantic-success-bg);
+  --color-warning: var(--semantic-warning-fg);
+  --color-warning-soft: var(--semantic-warning-bg);
+  --color-danger: var(--semantic-error-fg);
+  --color-danger-soft: var(--semantic-error-bg);
+  --color-info: var(--semantic-info-fg);
+  --color-info-soft: var(--semantic-info-bg);
+
+  --text: var(--text-primary);
+  --text-soft: var(--text-muted);
+  --card-bg: var(--surface);
+  --card-soft: var(--surface-secondary);
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+   THEME 1: LANDING PAGE — Warm Sand & Soft Indigo
+   ========================================================================== */
+[data-theme="landing"],
+.theme-landing {
+  --background: #f9f7f3;
+  --surface: #ffffff;
+  --surface-hover: #f5f1ea;
+  --surface-secondary: #f0ebe3;
+  --primary: #555da8;
+  --primary-hover: #464d94;
+  --primary-accent: #747cc5;
+  --primary-soft: #eef0fa;
+  --primary-border: #dcdff0;
+  --primary-foreground: #ffffff;
+  --text-primary: #292d3a;
+  --text-secondary: #4a4f5e;
+  --text-muted: #6c7080;
+  --border: #e5dbce;
+  --focus-ring: rgba(116, 124, 197, 0.28);
+  --header-background: rgba(249, 247, 243, 0.92);
+  --chart-1: #555da8;
+  --chart-2: #747cc5;
+  --chart-3: #b79c7b;
+  --chart-4: #dcdff0;
+}
+
+/* ==========================================================================
+   THEME 2: USER / CANDIDATE PORTAL — Soft Indigo
+   ========================================================================== */
+[data-role="user"],
+[data-theme="user"],
+.theme-user {
+  --background: #f7f8fc;
+  --surface: #ffffff;
+  --surface-hover: #f2f4fb;
+  --surface-secondary: #eef0fa;
+  --primary: #555da8;
+  --primary-hover: #464d94;
+  --primary-accent: #747cc5;
+  --primary-soft: #eef0fa;
+  --primary-border: #dcdff0;
+  --primary-foreground: #ffffff;
+  --text-primary: #252b42;
+  --text-secondary: #464e6a;
+  --text-muted: #69738c;
+  --border: #dcdff0;
+  --focus-ring: rgba(116, 124, 197, 0.26);
+  --sidebar-background: #ffffff;
+  --sidebar-active: #eef0fa;
+  --sidebar-active-text: #555da8;
+  --header-background: rgba(247, 248, 252, 0.92);
+  --chart-1: #555da8;
+  --chart-2: #747cc5;
+  --chart-3: #9aa1db;
+  --chart-4: #dcdff0;
+}
+
+/* ==========================================================================
+   THEME 3: HR / RECRUITER PORTAL — Sage Green
+   ========================================================================== */
+[data-role="hr"],
+[data-theme="hr"],
+.theme-hr {
+  --background: #f5f7f4;
+  --surface: #ffffff;
+  --surface-hover: #eff3ed;
+  --surface-secondary: #e8efe7;
+  --primary: #476b55;
+  --primary-hover: #3a5946;
+  --primary-accent: #789783;
+  --primary-soft: #e8efe7;
+  --primary-border: #d4e1d5;
+  --primary-foreground: #ffffff;
+  --text-primary: #293d34;
+  --text-secondary: #455b50;
+  --text-muted: #667c71;
+  --border: #d4e1d5;
+  --focus-ring: rgba(120, 151, 131, 0.28);
+  --sidebar-background: #ffffff;
+  --sidebar-active: #e8efe7;
+  --sidebar-active-text: #476b55;
+  --header-background: rgba(245, 247, 244, 0.92);
+  --chart-1: #476b55;
+  --chart-2: #789783;
+  --chart-3: #9fb7a7;
+  --chart-4: #d4e1d5;
+}
+
+/* ==========================================================================
+   THEME 4: ADMIN PORTAL — Slate & Powder Blue
+   ========================================================================== */
+[data-role="admin"],
+[data-theme="admin"],
+.theme-admin {
+  --background: #f4f7fb;
+  --surface: #ffffff;
+  --surface-hover: #edf2f8;
+  --surface-secondary: #e5edf7;
+  --primary: #42658f;
+  --primary-hover: #355479;
+  --primary-accent: #7195c2;
+  --primary-soft: #e5edf7;
+  --primary-border: #d0dfef;
+  --primary-foreground: #ffffff;
+  --text-primary: #25374d;
+  --text-secondary: #42556e;
+  --text-muted: #64768e;
+  --border: #d0dfef;
+  --focus-ring: rgba(113, 149, 194, 0.28);
+  --sidebar-background: #ffffff;
+  --sidebar-active: #e5edf7;
+  --sidebar-active-text: #42658f;
+  --header-background: rgba(244, 247, 251, 0.92);
+  --chart-1: #42658f;
+  --chart-2: #7195c2;
+  --chart-3: #9cb7d9;
+  --chart-4: #d0dfef;
+}
+
+/* ==========================================================================
+   DARK MODE ADAPTATION — Soft Dark UI & WCAG 2.2 AA Contrast
+   ========================================================================== */
+.app-theme-dark {
+  /* Global Semantic Colors (Dark Mode) */
+  --semantic-success-bg: #1d382a;
+  --semantic-success-fg: #9ad6b0;
+  --semantic-success-border: rgba(154, 214, 176, 0.28);
+
+  --semantic-warning-bg: #3b3020;
+  --semantic-warning-fg: #e8c47d;
+  --semantic-warning-border: rgba(232, 196, 125, 0.28);
+
+  --semantic-error-bg: #40262c;
+  --semantic-error-fg: #f0a4ad;
+  --semantic-error-border: rgba(240, 164, 173, 0.28);
+
+  --semantic-info-bg: #23354d;
+  --semantic-info-fg: #a6c7f5;
+  --semantic-info-border: rgba(166, 199, 245, 0.28);
+
+  --semantic-neutral-bg: #2b3039;
+  --semantic-neutral-fg: #bec6d3;
+  --semantic-neutral-border: rgba(190, 198, 211, 0.24);
+
+  /* Default Dark Role Fallback (Midnight Indigo) */
+  --background: #151722;
+  --surface: #1d2030;
+  --surface-elevated: #262a3d;
+  --surface-hover: #2a2e44;
+  --surface-secondary: #23273a;
+  --primary: #929bdf;
+  --primary-hover: #a5ace8;
+  --primary-accent: #a5ace8;
+  --primary-soft: #2d3250;
+  --primary-border: rgba(165, 172, 232, 0.36);
+  --primary-foreground: #121420;
+  --text-primary: #eef0f8;
+  --text-secondary: #b0b6cc;
+  --text-muted: #959cb5;
+  --border: #353a50;
+  --focus-ring: rgba(165, 172, 232, 0.42);
+  --sidebar-background: #191c2b;
+  --sidebar-active: #2d3250;
+  --sidebar-active-text: #c9cef9;
+  --header-background: rgba(21, 23, 34, 0.88);
+  --chart-1: #a5ace8;
+  --chart-2: #8cb49a;
+  --chart-3: #e8c47d;
+  --chart-4: #a0bde3;
+  --chart-grid: rgba(176, 182, 204, 0.14);
+
+  --ds-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --ds-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --ds-shadow-md: 0 12px 28px rgba(0, 0, 0, 0.42);
+
+  color-scheme: dark;
+}
+
+/* THEME 1 DARK: LANDING PAGE — Warm Graphite & Soft Indigo */
+.app-theme-dark [data-theme="landing"],
+.app-theme-dark .theme-landing {
+  --background: #171614;
+  --surface: #211f1c;
+  --surface-elevated: #2b2824;
+  --surface-hover: #2f2c27;
+  --surface-secondary: #272420;
+  --primary: #a5ace8;
+  --primary-hover: #b6bcef;
+  --primary-accent: #a5ace8;
+  --primary-soft: #2b2926;
+  --primary-border: rgba(165, 172, 232, 0.34);
+  --primary-foreground: #171614;
+  --text-primary: #f1eee8;
+  --text-secondary: #b5afa6;
+  --text-muted: #9d968c;
+  --border: #3b3732;
+  --focus-ring: rgba(165, 172, 232, 0.42);
+  --header-background: rgba(23, 22, 20, 0.88);
+  --chart-1: #a5ace8;
+  --chart-2: #d4b48c;
+  --chart-3: #8cb49a;
+  --chart-4: #a0bde3;
+  --chart-grid: rgba(181, 175, 166, 0.14);
+}
+
+/* THEME 2 DARK: USER / CANDIDATE PORTAL — Midnight Indigo */
+.app-theme-dark [data-role="user"],
+.app-theme-dark [data-theme="user"],
+.app-theme-dark .theme-user {
+  --background: #151722;
+  --surface: #1d2030;
+  --surface-elevated: #262a3d;
+  --surface-hover: #2a2e44;
+  --surface-secondary: #23273a;
+  --primary: #929bdf;
+  --primary-hover: #a5ace8;
+  --primary-accent: #a5ace8;
+  --primary-soft: #2d3250;
+  --primary-border: rgba(165, 172, 232, 0.36);
+  --primary-foreground: #121420;
+  --text-primary: #eef0f8;
+  --text-secondary: #b0b6cc;
+  --text-muted: #959cb5;
+  --border: #353a50;
+  --focus-ring: rgba(165, 172, 232, 0.42);
+  --sidebar-background: #191c2b;
+  --sidebar-active: #2d3250;
+  --sidebar-active-text: #c9cef9;
+  --header-background: rgba(21, 23, 34, 0.88);
+  --chart-1: #a5ace8;
+  --chart-2: #8cb49a;
+  --chart-3: #e8c47d;
+  --chart-4: #a0bde3;
+  --chart-grid: rgba(176, 182, 204, 0.14);
+}
+
+/* THEME 3 DARK: HR / RECRUITER PORTAL — Dark Sage */
+.app-theme-dark [data-role="hr"],
+.app-theme-dark [data-theme="hr"],
+.app-theme-dark .theme-hr {
+  --background: #151c18;
+  --surface: #1d2721;
+  --surface-elevated: #28342c;
+  --surface-hover: #2b3930;
+  --surface-secondary: #232f28;
+  --primary: #8cb49a;
+  --primary-hover: #a3c4ae;
+  --primary-accent: #a3c4ae;
+  --primary-soft: #2c4034;
+  --primary-border: rgba(163, 196, 174, 0.36);
+  --primary-foreground: #111814;
+  --text-primary: #eaf2ec;
+  --text-secondary: #adbcb2;
+  --text-muted: #90a397;
+  --border: #36463c;
+  --focus-ring: rgba(163, 196, 174, 0.42);
+  --sidebar-background: #18211c;
+  --sidebar-active: #2c4034;
+  --sidebar-active-text: #cbe3d3;
+  --header-background: rgba(21, 28, 24, 0.88);
+  --chart-1: #a3c4ae;
+  --chart-2: #a0bde3;
+  --chart-3: #e8c47d;
+  --chart-4: #a5ace8;
+  --chart-grid: rgba(173, 188, 178, 0.14);
+}
+
+/* THEME 4 DARK: ADMIN PORTAL — Dark Slate & Powder Blue */
+.app-theme-dark [data-role="admin"],
+.app-theme-dark [data-theme="admin"],
+.app-theme-dark .theme-admin {
+  --background: #141a23;
+  --surface: #1c2531;
+  --surface-elevated: #263242;
+  --surface-hover: #2a3749;
+  --surface-secondary: #222c3b;
+  --primary: #8eafd9;
+  --primary-hover: #a0bde3;
+  --primary-accent: #a0bde3;
+  --primary-soft: #293c53;
+  --primary-border: rgba(160, 189, 227, 0.36);
+  --primary-foreground: #10161f;
+  --text-primary: #eaf0f8;
+  --text-secondary: #aab9cc;
+  --text-muted: #8fa2ba;
+  --border: #36465a;
+  --focus-ring: rgba(160, 189, 227, 0.42);
+  --sidebar-background: #17202b;
+  --sidebar-active: #293c53;
+  --sidebar-active-text: #c6dcf5;
+  --header-background: rgba(20, 26, 35, 0.88);
+  --chart-1: #a0bde3;
+  --chart-2: #a3c4ae;
+  --chart-3: #a5ace8;
+  --chart-4: #e8c47d;
+  --chart-grid: rgba(170, 185, 204, 0.14);
+}
+
+/* Neutral Studio Palette for 3D / Live Interview Room */
+.interview-studio-neutral {
+  --studio-bg: #f9f7f3;
+  --studio-surface: #ffffff;
+  --studio-warm: #f0ebe3;
+  --studio-wood: #e4d9c8;
+  --studio-border: #e5dbce;
+  --studio-text: #292d3a;
+  --studio-muted: #6c7080;
+}
+
+.app-theme-dark .interview-studio-neutral {
+  --studio-bg: #151722;
+  --studio-surface: #1d2030;
+  --studio-warm: #262a3d;
+  --studio-wood: #3a342c;
+  --studio-border: #353a50;
+  --studio-text: #eef0f8;
+  --studio-muted: #b0b6cc;
+}
