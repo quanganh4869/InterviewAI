@@ -72,6 +72,66 @@ async def get_ops_logs(
     return ApiResponse.success(data=data)
 
 
+@router.get("/users/{user_id}/logs")
+@api_version(1, 0)
+async def get_user_ops_logs(
+    user_id: str,
+    _: AdminDep,
+    email: str = Query(default=""),
+    search: str = Query(default=""),
+    level: str = Query(default=""),
+    category: str = Query(default=""),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+):
+    data = ops_telemetry.get_user_logs(
+        user_id=user_id,
+        user_email=email,
+        search=search,
+        level=level,
+        category=category,
+        page=page,
+        page_size=page_size,
+    )
+    return ApiResponse.success(data=data)
+
+
+@router.delete("/users/{user_id}/logs/{log_id}")
+@api_version(1, 0)
+async def delete_single_user_log(
+    user_id: str,
+    log_id: str,
+    admin_user: AdminDep,
+    email: str = Query(default=""),
+):
+    deleted = ops_telemetry.delete_user_log(
+        log_id=log_id,
+        user_id=user_id,
+        user_email=email,
+        actor_email=getattr(admin_user, "email", "admin"),
+    )
+    if not deleted:
+        return ApiResponse.error(message="Không tìm thấy bản ghi log của người dùng này.", status_code=404)
+    return ApiResponse.success(data={"deleted": True, "log_id": log_id})
+
+
+@router.delete("/users/{user_id}/logs")
+@api_version(1, 0)
+async def clear_all_user_logs(
+    user_id: str,
+    admin_user: AdminDep,
+    email: str = Query(default=""),
+    reason: str = Query(default="Quản trị viên dọn dẹp log người dùng"),
+):
+    deleted_count = ops_telemetry.clear_user_logs(
+        user_id=user_id,
+        user_email=email,
+        actor_email=getattr(admin_user, "email", "admin"),
+        reason=reason,
+    )
+    return ApiResponse.success(data={"deleted_count": deleted_count, "user_id": user_id})
+
+
 @router.get("/ips")
 @api_version(1, 0)
 async def list_tracked_ips(

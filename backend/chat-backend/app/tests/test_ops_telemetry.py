@@ -130,3 +130,62 @@ def test_maintenance_announcement_schedule_validation_and_audit():
     audits = store.list_audit_logs()["items"]
     assert audits[0]["action"] == "announce_maintenance"
     assert audits[0]["metadata"]["scheduled_end"] == "2026-12-26T23:30:00+07:00"
+
+
+def test_per_user_log_management_query_delete_and_clear_with_audit():
+    store = OpsTelemetryStore()
+    store.record_request(
+        request_id="req-u1-a",
+        method="POST",
+        path="/v1_0/auth/login",
+        status_code=200,
+        latency_ms=34.0,
+        client_ip="198.51.100.11",
+        user_agent="Chrome",
+        category="auth",
+        user_id=1,
+        user_email="user1@example.test",
+    )
+    store.record_request(
+        request_id="req-u1-b",
+        method="POST",
+        path="/v1_0/interview-sessions/start",
+        status_code=500,
+        latency_ms=120.0,
+        client_ip="198.51.100.12",
+        user_agent="Chrome",
+        category="api",
+        user_id=1,
+        user_email="user1@example.test",
+    )
+    store.record_request(
+        request_id="req-u2-a",
+        method="GET",
+        path="/v1_0/job-postings/hr",
+        status_code=200,
+        latency_ms=22.0,
+        client_ip="198.51.100.20",
+        user_agent="Firefox",
+        category="api",
+        user_id=2,
+        user_email="hr@example.test",
+    )
+
+    u1_logs = store.get_user_logs(user_id=1, user_email="user1@example.test")
+    assert u1_logs["total"] == 2
+    assert u1_logs["summary"]["error_count"] == 1
+    assert u1_logs["summary"]["unique_ips"] == ["198.51.100.11", "198.51.100.12"]
+
+    # Delete a single log of user 1
+    assert store.delete_user_log(log_id="req-u1-a", user_id=1, actor_email="admin@example.test") is True
+    assert store.get_user_logs(user_id=1)["total"] == 1
+
+    # Clear remaining logs of user 1 (user 2 logs must stay intact)
+    cleared = store.clear_user_logs(user_id=1, actor_email="admin@example.test", reason="Dọn dẹp log cũ")
+    assert cleared == 1
+    assert store.get_user_logs(user_id=1)["total"] == 0
+    assert store.get_user_logs(user_id=2)["total"] == 1
+
+    audits = store.list_audit_logs()["items"]
+    assert audits[0]["action"] == "clear_user_logs"
+    assert audits[1]["action"] == "delete_user_log"

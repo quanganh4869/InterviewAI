@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, ShieldCheck, UsersRound, Plus, Pencil, Trash2, X, Calendar, Mail, FileText, Video, Download } from "lucide-react";
+import { Loader2, ShieldCheck, UsersRound, Plus, Pencil, Trash2, X, Calendar, Mail, FileText, Video, Download, ScrollText } from "lucide-react";
 import { MainLayout } from "../../../components/layout";
+import UserLogsManager from "./UserLogsManager";
 import {
   Button,
   DataTable,
@@ -82,6 +83,8 @@ export default function AdminUsersPage() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const [detailsTab, setDetailsTab] = useState("profile");
+  const [userLogCount, setUserLogCount] = useState(null);
   const [detailsForm, setDetailsForm] = useState({
     name: "",
     email: "",
@@ -154,9 +157,11 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleViewUserDetails = async (targetUser) => {
+  const handleViewUserDetails = async (targetUser, initialTab = "profile") => {
     setIsLoadingDetails(true);
     setSelectedUserDetails(null);
+    setDetailsTab(initialTab);
+    setUserLogCount(null);
     setShowDetailsModal(true);
     setIsEditingDetails(false);
     try {
@@ -414,7 +419,11 @@ export default function AdminUsersPage() {
           {!isLoading
             ? users.map((targetUser) => {
                 return (
-                  <tr key={targetUser.id}>
+                  <tr
+                    key={targetUser.id}
+                    onClick={() => handleViewUserDetails(targetUser, "profile")}
+                    className="cursor-pointer transition-colors hover:bg-[var(--surface-hover)]"
+                  >
                     <td>
                       <div className="flex items-center gap-3">
                         <span
@@ -430,7 +439,10 @@ export default function AdminUsersPage() {
                           <p className="truncate font-semibold text-[var(--color-text)]">
                             <button
                               type="button"
-                              onClick={() => handleViewUserDetails(targetUser)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleViewUserDetails(targetUser, "profile");
+                              }}
                               className="text-left font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
                             >
                               {targetUser.name || "Chưa cập nhật"}
@@ -449,7 +461,19 @@ export default function AdminUsersPage() {
                       </StatusBadge>
                     </td>
                     <td className="text-[var(--color-text-muted)]">
-                      {formatDate(targetUser.created_at)}
+                      <div className="flex items-center justify-between gap-2">
+                        <span>{formatDate(targetUser.created_at)}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewUserDetails(targetUser, "logs");
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--primary)] hover:text-[var(--primary)] cursor-pointer"
+                        >
+                          <ScrollText size={13} /> Log
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -567,23 +591,59 @@ export default function AdminUsersPage() {
         onConfirm={handleDeleteUser}
       />
 
-      {/* Modal Chi tiết người dùng */}
+      {/* Modal Chi tiết người dùng & Quản lý Log */}
       {showDetailsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/45 p-4 backdrop-blur-md">
           <div
-            className="relative my-8 w-full max-w-4xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl"
+            className="relative my-8 w-full max-w-5xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowDetailsModal(false)}
-              className="absolute right-4 top-4 rounded-lg p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] transition-colors"
+              aria-label="Đóng cửa sổ"
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] transition-colors cursor-pointer"
             >
               <X size={18} />
             </button>
 
-            <h3 className="mb-6 flex items-center gap-2 text-lg font-bold text-[var(--color-text)]">
-              <UsersRound className="h-5 w-5 text-[var(--color-primary)]" /> Hồ sơ người dùng
-            </h3>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4 pr-10">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--color-text)]">
+                <UsersRound className="h-5 w-5 text-[var(--color-primary)]" />
+                {selectedUserDetails ? `${selectedUserDetails.name || selectedUserDetails.email}` : "Hồ sơ người dùng"}
+              </h3>
+
+              {selectedUserDetails && (
+                <div className="inline-flex rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setDetailsTab("profile")}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      detailsTab === "profile"
+                        ? "bg-[var(--color-primary)] text-white shadow-xs"
+                        : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                    }`}
+                  >
+                    <UsersRound size={13} /> Hồ sơ & Hoạt động
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailsTab("logs")}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      detailsTab === "logs"
+                        ? "bg-[var(--color-primary)] text-white shadow-xs"
+                        : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                    }`}
+                  >
+                    <ScrollText size={13} /> Quản lý Log
+                    {userLogCount !== null && (
+                      <span className="ml-0.5 rounded-full bg-black/15 px-1.5 py-0.5 font-mono text-[10px]">
+                        {userLogCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
 
             {isLoadingDetails ? (
               <div className="flex h-64 flex-col items-center justify-center gap-3">
@@ -591,6 +651,13 @@ export default function AdminUsersPage() {
                 <span className="text-sm font-semibold text-[var(--color-text-muted)]">Đang tải thông tin...</span>
               </div>
             ) : selectedUserDetails ? (
+              detailsTab === "logs" ? (
+                <UserLogsManager
+                  userId={selectedUserDetails.id}
+                  userEmail={selectedUserDetails.email}
+                  onTotalChange={setUserLogCount}
+                />
+              ) : (
               <div className="space-y-6">
                 {/* User Summary Card */}
                 <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-5 grid gap-4 md:grid-cols-4 items-center">
@@ -902,6 +969,7 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
               </div>
+              )
             ) : (
               <p className="text-center p-8 text-sm text-[var(--color-text-muted)]">Không tìm thấy thông tin người dùng.</p>
             )}

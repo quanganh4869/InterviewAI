@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import json
 import time
 import uuid
 
@@ -12,12 +14,31 @@ from starlette.responses import JSONResponse
 MAINTENANCE_EXEMPT_PREFIXES = ("/health", "/v1_0/health", "/v1_0/admin", "/v1_0/auth")
 
 
+def _extract_user_claims_from_bearer(auth_header: str | None) -> tuple[str | None, str | None]:
+    """Read non-secret user_id/email claims from JWT payload for telemetry correlation without storing the token."""
+    if not auth_header or not auth_header.lower().startswith("bearer "):
+        return None, None
+    token = auth_header.split(" ", 1)[1].strip()
+    parts = token.split(".")
+    if len(parts) < 2:
+        return None, None
+    try:
+        padded = parts[1] + "=" * (-len(parts[1]) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("utf-8")).decode("utf-8"))
+        user_id = payload.get("user_id") or payload.get("id") or payload.get("sub")
+        user_email = payload.get("email")
+        return (str(user_id) if user_id is not None else None), (str(user_email) if user_email else None)
+    except Exception:
+        return None, None
+
+
 class OpsTelemetryMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         request_id = request.headers.get("x-request-id") or str(uuid.uuid4())[:12]
         direct_host = request.client.host if request.client else "unknown"
         client_ip = extract_trusted_client_ip(direct_host, request.headers.get("x-forwarded-for"))
         user_agent = request.headers.get("user-agent", "")
+        user_id, user_email = _extract_user_claims_from_bearer(request.headers.get("authorization"))
         path = request.url.path
         method = request.method
         started = time.perf_counter()
@@ -91,4 +112,6 @@ class OpsTelemetryMiddleware(BaseHTTPMiddleware):
                 client_ip=client_ip,
                 user_agent=user_agent,
                 category="auth" if "/auth/" in path else "api",
+                user_id=user_id,
+                user_email=user_email,
             )

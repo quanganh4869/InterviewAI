@@ -368,6 +368,72 @@ const demoOps = {
       latency_ms: 28.4,
       ip: "127.0.0.1",
       user_agent: "Demo Browser Session",
+      user_id: "3",
+      user_email: "admin@example.test",
+    },
+    {
+      id: "req-u1-01",
+      request_id: "req-u1-01",
+      timestamp: date(0),
+      level: "info",
+      category: "auth",
+      service: "chat-backend",
+      method: "POST",
+      endpoint: "/v1_0/auth/login",
+      status_code: 200,
+      latency_ms: 42.1,
+      ip: "113.161.42.18",
+      user_agent: "Mozilla/5.0 Chrome/131",
+      user_id: "1",
+      user_email: "user@example.test",
+    },
+    {
+      id: "req-u1-02",
+      request_id: "req-u1-02",
+      timestamp: date(0),
+      level: "info",
+      category: "api",
+      service: "chat-backend",
+      method: "POST",
+      endpoint: "/v1_0/interview-sessions/practice",
+      status_code: 201,
+      latency_ms: 145.6,
+      ip: "113.161.42.18",
+      user_agent: "Mozilla/5.0 Chrome/131",
+      user_id: "1",
+      user_email: "user@example.test",
+    },
+    {
+      id: "req-u1-03",
+      request_id: "req-u1-03",
+      timestamp: date(1),
+      level: "warn",
+      category: "api",
+      service: "chat-backend",
+      method: "POST",
+      endpoint: "/v1_0/document/upload/cv",
+      status_code: 413,
+      latency_ms: 61.2,
+      ip: "113.161.42.18",
+      user_agent: "Mozilla/5.0 Chrome/131",
+      user_id: "1",
+      user_email: "user@example.test",
+    },
+    {
+      id: "req-u2-01",
+      request_id: "req-u2-01",
+      timestamp: date(0),
+      level: "info",
+      category: "api",
+      service: "chat-backend",
+      method: "GET",
+      endpoint: "/v1_0/job-postings/hr",
+      status_code: 200,
+      latency_ms: 33.8,
+      ip: "14.232.98.54",
+      user_agent: "Mozilla/5.0 Edge/131",
+      user_id: "2",
+      user_email: "hr@example.test",
     },
   ],
 };
@@ -690,6 +756,49 @@ export function demoResponse(path, options = {}) {
   }
 
   if (method === "DELETE") {
+    const userLogSingleDel = route.match(/^admin\/ops\/users\/([^/]+)\/logs\/([^/]+)$/);
+    if (userLogSingleDel) {
+      const [, uid, logId] = userLogSingleDel;
+      const targetEmail = (url.searchParams.get("email") || "").toLowerCase();
+      const idx = demoOps.logs.findIndex(
+        (row) =>
+          (row.user_id === uid || (targetEmail && (row.user_email || "").toLowerCase() === targetEmail)) &&
+          (row.id === logId || row.request_id === logId)
+      );
+      if (idx < 0) return fail("Không tìm thấy bản ghi log của người dùng này.", 404);
+      const [removed] = demoOps.logs.splice(idx, 1);
+      demoOps.audit_logs.unshift({
+        id: Math.random().toString(36).slice(2, 10),
+        timestamp: new Date().toISOString(),
+        actor: user.email,
+        action: "delete_user_log",
+        target: `user:${uid}`,
+        reason: `Xóa bản ghi log ${logId} (${removed.endpoint})`,
+        result: "success",
+      });
+      return Response.json({ success: true, data: { deleted: true, log_id: logId } });
+    }
+    const userLogsClear = route.match(/^admin\/ops\/users\/([^/]+)\/logs$/);
+    if (userLogsClear) {
+      const uid = userLogsClear[1];
+      const targetEmail = (url.searchParams.get("email") || "").toLowerCase();
+      const reason = url.searchParams.get("reason") || "Quản trị viên dọn dẹp log người dùng";
+      const before = demoOps.logs.length;
+      demoOps.logs = demoOps.logs.filter(
+        (row) => !(row.user_id === uid || (targetEmail && (row.user_email || "").toLowerCase() === targetEmail))
+      );
+      const deletedCount = before - demoOps.logs.length;
+      demoOps.audit_logs.unshift({
+        id: Math.random().toString(36).slice(2, 10),
+        timestamp: new Date().toISOString(),
+        actor: user.email,
+        action: "clear_user_logs",
+        target: `user:${uid}`,
+        reason,
+        result: "success",
+      });
+      return Response.json({ success: true, data: { deleted_count: deletedCount, user_id: uid } });
+    }
     const ipRuleDel = route.match(/^admin\/ops\/ip-rules\/([^/]+)$/);
     if (ipRuleDel) {
       const rid = ipRuleDel[1];
@@ -843,6 +952,37 @@ export function demoResponse(path, options = {}) {
   } else if (route.startsWith("interview-sessions/") && id) {
     data = sessions.find((s) => s.id === id);
     if (!data) return fail("Không tìm thấy phiên phỏng vấn.", 404);
+  }
+  const userLogsGet = route.match(/^admin\/ops\/users\/([^/]+)\/logs$/);
+  if (userLogsGet) {
+    const uid = userLogsGet[1];
+    const targetEmail = (url.searchParams.get("email") || "").toLowerCase();
+    const levelFilter = (url.searchParams.get("level") || "").toLowerCase();
+    const catFilter = (url.searchParams.get("category") || "").toLowerCase();
+    const qFilter = (url.searchParams.get("search") || "").toLowerCase();
+
+    const allUserLogs = demoOps.logs.filter(
+      (row) => row.user_id === uid || (targetEmail && (row.user_email || "").toLowerCase() === targetEmail)
+    );
+    const filtered = allUserLogs.filter((row) => {
+      if (levelFilter && row.level !== levelFilter) return false;
+      if (catFilter && row.category !== catFilter) return false;
+      if (qFilter && !`${row.method} ${row.endpoint} ${row.ip} ${row.request_id} ${row.status_code}`.toLowerCase().includes(qFilter)) {
+        return false;
+      }
+      return true;
+    });
+    const uniqueIps = Array.from(new Set(allUserLogs.map((r) => r.ip).filter(Boolean)));
+    data = {
+      ...page(filtered),
+      summary: {
+        total_logs: allUserLogs.length,
+        error_count: allUserLogs.filter((r) => r.status_code >= 500).length,
+        warn_count: allUserLogs.filter((r) => r.status_code >= 400 && r.status_code < 500).length,
+        unique_ips: uniqueIps,
+        last_activity: allUserLogs[0]?.timestamp || null,
+      },
+    };
   }
   if (/^admin\/users\/\d+\/details$/.test(route)) {
     const account = users.find((u) => u.id === Number(route.split("/")[2]));

@@ -212,6 +212,8 @@ class OpsTelemetryStore:
         client_ip: str,
         user_agent: str,
         category: str = "api",
+        user_id: int | str | None = None,
+        user_email: str | None = None,
     ) -> None:
         now = time.time()
         ts_iso = _iso_now()
@@ -230,6 +232,8 @@ class OpsTelemetryStore:
             "latency_ms": round(latency_ms, 2),
             "ip": client_ip,
             "user_agent": (user_agent or "")[:180],
+            "user_id": str(user_id) if user_id is not None else None,
+            "user_email": (user_email or "").strip().lower() or None,
         }
         with self._lock:
             self._logs.appendleft(entry)
@@ -390,25 +394,38 @@ class OpsTelemetryStore:
         *,
         search: str = "",
         level: str = "",
+        category: str = "",
         ip: str = "",
         endpoint: str = "",
         status_code: int | None = None,
         request_id: str = "",
+        user_id: int | str | None = None,
+        user_email: str = "",
         page: int = 1,
         page_size: int = 50,
     ) -> dict[str, Any]:
         q = (search or "").strip().lower()
         lvl = (level or "").strip().lower()
+        cat = (category or "").strip().lower()
         ip_q = (ip or "").strip().lower()
         ep_q = (endpoint or "").strip().lower()
         rid_q = (request_id or "").strip().lower()
+        uid_q = str(user_id).strip() if user_id is not None and str(user_id).strip() else ""
+        email_q = (user_email or "").strip().lower()
 
         with self._lock:
             snapshot = list(self._logs)
 
         filtered = []
         for row in snapshot:
+            if uid_q or email_q:
+                matches_uid = bool(uid_q and row.get("user_id") == uid_q)
+                matches_email = bool(email_q and (row.get("user_email") or "").lower() == email_q)
+                if not (matches_uid or matches_email):
+                    continue
             if lvl and row["level"] != lvl:
+                continue
+            if cat and row.get("category") != cat:
                 continue
             if ip_q and ip_q not in row["ip"].lower():
                 continue
@@ -418,7 +435,7 @@ class OpsTelemetryStore:
                 continue
             if rid_q and rid_q not in row["request_id"].lower():
                 continue
-            if q and q not in f"{row['method']} {row['endpoint']} {row['ip']} {row['request_id']} {row['status_code']}".lower():
+            if q and q not in f"{row['method']} {row['endpoint']} {row['ip']} {row['request_id']} {row['status_code']} {row.get('user_email') or ''}".lower():
                 continue
             filtered.append(row)
 
@@ -430,6 +447,113 @@ class OpsTelemetryStore:
             "page": page,
             "page_size": page_size,
         }
+
+    # --- Per-User Log Management ---
+    def get_user_logs(
+        self,
+        *,
+        user_id: int | str,
+        user_email: str = "",
+        search: str = "",
+        level: str = "",
+        category: str = "",
+        page: int = 1,
+        page_size: int = 50,
+    ) -> dict[str, Any]:
+        all_user_rows = self.query_logs(
+            user_id=user_id,
+            user_email=user_email,
+            page=1,
+            page_size=5000,
+        )["items"]
+        result = self.query_logs(
+            user_id=user_id,
+            user_email=user_email,
+            search=search,
+            level=level,
+            category=category,
+            page=page,
+            page_size=page_size,
+        )
+        unique_ips = sorted({r["ip"] for r in all_user_rows if r.get("ip")})
+        return {
+            **result,
+            "summary": {
+                "total_logs": len(all_user_rows),
+                "error_count": sum(1 for r in all_user_rows if r["status_code"] >= 500),
+                "warn_count": sum(1 for r in all_user_rows if 400 <= r["status_code"] < 500),
+                "unique_ips": unique_ips,
+                "last_activity": all_user_rows[0]["timestamp"] if all_user_rows else None,
+            },
+        }
+
+    def delete_user_log(
+        self,
+        *,
+        log_id: str,
+        user_id: int | str,
+        user_email: str = "",
+        actor_email: str = "admin",
+    ) -> bool:
+        uid_q = str(user_id).strip()
+        email_q = (user_email or "").strip().lower()
+        removed = None
+        with self._lock:
+            kept: deque[dict[str, Any]] = deque(maxlen=self._logs.maxlen)
+            for row in self._logs:
+                matches_user = row.get("user_id") == uid_q or (
+                    bool(email_q) and (row.get("user_email") or "").lower() == email_q
+                )
+                if removed is None and matches_user and (row.get("id") == log_id or row.get("request_id") == log_id):
+                    removed = row
+                    continue
+                kept.append(row)
+            self._logs = kept
+
+        if removed:
+            self.record_audit(
+                actor=actor_email,
+                action="delete_user_log",
+                target=f"user:{uid_q}",
+                reason=f"Xóa bản ghi log {log_id}",
+                result="success",
+                metadata={"log_id": log_id, "endpoint": removed.get("endpoint")},
+            )
+            return True
+        return False
+
+    def clear_user_logs(
+        self,
+        *,
+        user_id: int | str,
+        user_email: str = "",
+        actor_email: str = "admin",
+        reason: str = "Quản trị viên dọn dẹp log người dùng",
+    ) -> int:
+        uid_q = str(user_id).strip()
+        email_q = (user_email or "").strip().lower()
+        deleted_count = 0
+        with self._lock:
+            kept: deque[dict[str, Any]] = deque(maxlen=self._logs.maxlen)
+            for row in self._logs:
+                matches_user = row.get("user_id") == uid_q or (
+                    bool(email_q) and (row.get("user_email") or "").lower() == email_q
+                )
+                if matches_user:
+                    deleted_count += 1
+                    continue
+                kept.append(row)
+            self._logs = kept
+
+        self.record_audit(
+            actor=actor_email,
+            action="clear_user_logs",
+            target=f"user:{uid_q}",
+            reason=reason.strip() or "Quản trị viên dọn dẹp log người dùng",
+            result="success",
+            metadata={"deleted_count": deleted_count, "user_email": email_q or None},
+        )
+        return deleted_count
 
     # --- IP Intelligence Table ---
     def list_ips(self, search: str = "", status: str = "") -> list[dict[str, Any]]:
