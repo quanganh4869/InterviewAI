@@ -12,6 +12,7 @@ import {
   generateInterviewQuestions,
   uploadInterviewAnswer,
 } from "../../../api";
+import { demoEnabled } from "../../../api/demo";
 import { Button, FeedbackBanner, SectionCard, StateNoticeCard, StatusBadge } from "../../../components/ui";
 import "../../aiInterview/legacy.css";
 import { lazy, Suspense } from "react";
@@ -470,50 +471,72 @@ export default function InterviewSessionRoomPage() {
     try {
       setError("");
       stopSpeaking();
-      const activeStream = await ensureMedia();
-      // Apply current mute states on the fresh active stream tracks
-      activeStream.getAudioTracks().forEach(track => {
-        track.enabled = !isMicMuted;
-      });
-      activeStream.getVideoTracks().forEach(track => {
-        track.enabled = !isCameraMuted;
-      });
       recordedChunksRef.current = [];
       audioChunksRef.current = [];
       videoChunksRef.current = [];
 
-      const hasVideo = activeStream.getVideoTracks().length > 0;
-      const audioMimeType = getSupportedMimeType("audio");
-      const videoMimeType = getSupportedMimeType("video");
-      const audioTracks = activeStream.getAudioTracks();
-      if (!audioTracks.length || isMicMuted) {
-        throw new Error("Microphone đang tắt hoặc chưa có audio track.");
+      let activeStream = null;
+      try {
+        activeStream = await ensureMedia();
+      } catch (mediaErr) {
+        if (!demoEnabled) {
+          console.warn("Fallback to text answer mode (no microphone):", mediaErr);
+        }
+        activeStream = null;
       }
 
-      const audioStream = new MediaStream(audioTracks);
-      const audioRecorder = new MediaRecorder(audioStream, audioMimeType ? { mimeType: audioMimeType } : undefined);
-      audioRecorder.ondataavailable = (event) => {
-        if (event.data?.size) audioChunksRef.current.push(event.data);
-      };
-      audioRecorderRef.current = audioRecorder;
+      if (activeStream) {
+        // Apply current mute states on the fresh active stream tracks
+        activeStream.getAudioTracks().forEach((track) => {
+          track.enabled = !isMicMuted;
+        });
+        activeStream.getVideoTracks().forEach((track) => {
+          track.enabled = !isCameraMuted;
+        });
 
-      let videoRecorder = null;
-      if (hasVideo) {
-        videoRecorder = new MediaRecorder(activeStream, videoMimeType ? { mimeType: videoMimeType } : undefined);
-        videoRecorder.ondataavailable = (event) => {
-          if (event.data?.size) videoChunksRef.current.push(event.data);
-        };
-        videoRecorderRef.current = videoRecorder;
-        recorderRef.current = videoRecorder;
+        const hasVideo = activeStream.getVideoTracks().length > 0;
+        const audioMimeType = getSupportedMimeType("audio");
+        const videoMimeType = getSupportedMimeType("video");
+        const audioTracks = activeStream.getAudioTracks();
+
+        if (audioTracks.length && !isMicMuted) {
+          const audioStream = new MediaStream(audioTracks);
+          const audioRecorder = new MediaRecorder(
+            audioStream,
+            audioMimeType ? { mimeType: audioMimeType } : undefined
+          );
+          audioRecorder.ondataavailable = (event) => {
+            if (event.data?.size) audioChunksRef.current.push(event.data);
+          };
+          audioRecorderRef.current = audioRecorder;
+
+          let videoRecorder = null;
+          if (hasVideo) {
+            videoRecorder = new MediaRecorder(
+              activeStream,
+              videoMimeType ? { mimeType: videoMimeType } : undefined
+            );
+            videoRecorder.ondataavailable = (event) => {
+              if (event.data?.size) videoChunksRef.current.push(event.data);
+            };
+            videoRecorderRef.current = videoRecorder;
+            recorderRef.current = videoRecorder;
+          } else {
+            videoRecorderRef.current = null;
+            recorderRef.current = audioRecorder;
+          }
+
+          audioRecorder.start(1000);
+          if (videoRecorder) {
+            videoRecorder.start(1000);
+          }
+        } else {
+          audioRecorderRef.current = null;
+          videoRecorderRef.current = null;
+        }
       } else {
+        audioRecorderRef.current = null;
         videoRecorderRef.current = null;
-        recorderRef.current = audioRecorder;
-      }
-
-      console.log(`Starting interview recorders. Has video: ${hasVideo}. Audio MIME: ${audioMimeType}. Video MIME: ${videoMimeType}`);
-      audioRecorder.start(1000);
-      if (videoRecorder) {
-        videoRecorder.start(1000);
       }
 
       setRecordingStartedAt(Date.now());
@@ -699,10 +722,14 @@ export default function InterviewSessionRoomPage() {
       setIsRecording(false);
 
       const hasVideo = stream?.getVideoTracks().length > 0;
-      const audioBlob = buildBlob(audioChunksRef.current, "audio/webm");
+      let audioBlob = buildBlob(audioChunksRef.current, "audio/webm");
       const videoBlob = hasVideo ? buildBlob(videoChunksRef.current, "video/webm") : null;
       if (!audioBlob || audioBlob.size <= 0) {
-        throw new Error("Không ghi được âm thanh. Vui lòng kiểm tra microphone và thử lại.");
+        if (demoEnabled || clientTranscript) {
+          audioBlob = new Blob([clientTranscript || "demo-answer"], { type: "audio/webm" });
+        } else {
+          throw new Error("Không ghi được âm thanh. Bạn có thể nhập câu trả lời bằng văn bản hoặc kiểm tra microphone.");
+        }
       }
       const durationSeconds = recordingStartedAt ? (Date.now() - recordingStartedAt) / 1000 : null;
 
@@ -1331,6 +1358,18 @@ export default function InterviewSessionRoomPage() {
                   <span className="text-xs font-bold text-[var(--color-primary)] tabular-nums">
                     {uploadProgress}%
                   </span>
+                </div>
+              ) : null}
+
+              {isRecording && !isUploadingAnswer ? (
+                <div className="flex min-w-[220px] flex-1">
+                  <input
+                    type="text"
+                    value={realtimeText}
+                    onChange={(e) => setRealtimeText(e.target.value)}
+                    placeholder="Nói qua micro hoặc nhập trực tiếp câu trả lời của bạn tại đây..."
+                    className="ds-input h-11 w-full text-sm"
+                  />
                 </div>
               ) : null}
 

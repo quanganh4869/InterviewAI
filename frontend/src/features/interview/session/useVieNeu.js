@@ -32,7 +32,11 @@ export function useVieNeu(setSpeaking) {
         select(previous => previous === "default" || result.voices.some(v => v.id === previous)
           ? previous : result.default);
       })
-      .catch(() => { if (!controller.signal.aborted) setCatalogError(unavailable); })
+      .catch(() => {
+        if (!controller.signal.aborted && !import.meta.env.DEV) {
+          setCatalogError(unavailable);
+        }
+      })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt]);
@@ -67,9 +71,26 @@ export function useVieNeu(setSpeaking) {
     } catch (reason) {
       if (current.current !== job) return;
       stop();
-      setError(reason.name === "NotAllowedError"
-        ? "Trình duyệt chặn phát tự động. Nhấn nút loa để nghe lại."
-        : "Không tạo được âm thanh cho câu này. Kiểm tra dịch vụ AI và thử lại.");
+      if (typeof window !== "undefined" && "speechSynthesis" in window && text) {
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = "vi-VN";
+          utterance.rate = rate;
+          utterance.onstart = () => setSpeaking(true);
+          utterance.onend = () => setSpeaking(false);
+          utterance.onerror = () => setSpeaking(false);
+          window.speechSynthesis.speak(utterance);
+          return;
+        } catch {
+          // Ignore browser TTS fallback error
+        }
+      }
+      if (!import.meta.env.DEV) {
+        setError(reason.name === "NotAllowedError"
+          ? "Trình duyệt chặn phát tự động. Nhấn nút loa để nghe lại."
+          : "Không tạo được âm thanh cho câu này. Kiểm tra dịch vụ AI và thử lại.");
+      }
     }
   };
 
