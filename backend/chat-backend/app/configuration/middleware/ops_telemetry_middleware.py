@@ -34,6 +34,9 @@ def _extract_user_claims_from_bearer(auth_header: str | None) -> tuple[str | Non
 
 class OpsTelemetryMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        if request.method.upper() == "OPTIONS":
+            return await call_next(request)
+
         request_id = request.headers.get("x-request-id") or str(uuid.uuid4())[:12]
         direct_host = request.client.host if request.client else "unknown"
         client_ip = extract_trusted_client_ip(direct_host, request.headers.get("x-forwarded-for"))

@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { MainLayout } from "../components/layout";
 import { SearchBar, StatusBadge } from "../components/ui";
 import { INDUSTRIES, searchIndustriesAndRoles } from "../data/industryTaxonomy";
+import { authedFetch } from "../api/authClient";
 
 const DISABLED_INDUSTRIES_KEY = "aiia-admin-disabled-industries-v1";
 
@@ -20,13 +21,27 @@ export default function AdminIndustriesPage() {
   const [disabledIds, setDisabledIds] = useState(loadDisabledIds);
   const [selectedId, setSelectedId] = useState(INDUSTRIES[0].id);
 
+  useEffect(() => {
+    let mounted = true;
+    authedFetch("/v1_0/industries")
+      .then((res) => {
+        if (!mounted || !Array.isArray(res?.disabled_ids)) return;
+        setDisabledIds(res.disabled_ids);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const filtered = useMemo(() => searchIndustriesAndRoles(query), [query]);
   const selected = useMemo(
     () => INDUSTRIES.find((i) => i.id === selectedId) || filtered[0] || INDUSTRIES[0],
     [selectedId, filtered]
   );
 
-  const toggleStatus = (id) => {
+  const toggleStatus = async (id) => {
+    const willEnable = disabledIds.includes(id);
     setDisabledIds((prev) => {
       const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
       try {
@@ -36,6 +51,17 @@ export default function AdminIndustriesPage() {
       }
       return next;
     });
+    try {
+      const res = await authedFetch(`/v1_0/industries/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ enabled: willEnable }),
+      });
+      if (Array.isArray(res?.disabled_ids)) {
+        setDisabledIds(res.disabled_ids);
+      }
+    } catch {
+      // keep local cache if backend is offline
+    }
   };
 
   return (

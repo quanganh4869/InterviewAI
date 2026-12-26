@@ -855,10 +855,52 @@ export function demoResponse(path, options = {}) {
       return Response.json({ success: true, data: record });
     }
 
+    if (route === "auth/logout") {
+      return Response.json({ success: true, data: { revoked_sessions: 1 } });
+    }
+
+    const saveJobMatch = route.match(/^candidate\/saved-jobs\/([^/]+)$/);
+    if (saveJobMatch) {
+      const jid = String(saveJobMatch[1]);
+      const key = "aiia-saved-jobs-v1";
+      const cur = typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem(key) || "[]") : [];
+      const next = cur.includes(jid) ? cur : [jid, ...cur];
+      if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(next));
+      return Response.json({ success: true, data: { saved: true, job_posting_id: jid, job_ids: next, total: next.length } });
+    }
+
+    if (route === "hr/email-templates/reset") {
+      if (typeof localStorage !== "undefined") localStorage.removeItem("aiia-hr-email-templates-v1");
+      return Response.json({ success: true, data: { items: [], total: 0 } });
+    }
+
     return fail("Thao tác này hiện chỉ hỗ trợ ở chế độ kết nối máy chủ thật.");
   }
 
+  if (method === "PUT") {
+    if (route === "candidate/competency-profile") {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("aiia-competency-profile-v1", JSON.stringify(payload));
+      }
+      return Response.json({ success: true, data: { ...payload, updated_at: new Date().toISOString() } });
+    }
+    const tplPut = route.match(/^hr\/email-templates\/([^/]+)$/);
+    if (tplPut) {
+      return Response.json({ success: true, data: { id: tplPut[1], ...payload, updated_at: new Date().toISOString() } });
+    }
+    return fail("Thao tác cập nhật này hiện chỉ hỗ trợ ở máy chủ thật.");
+  }
+
   if (method === "PATCH") {
+    const indPatch = route.match(/^industries\/([^/]+)\/status$/);
+    if (indPatch) {
+      const iid = indPatch[1];
+      const key = "aiia-admin-disabled-industries-v1";
+      const cur = typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem(key) || "[]") : [];
+      const next = payload.enabled ? cur.filter((x) => x !== iid) : cur.includes(iid) ? cur : [...cur, iid];
+      if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(next));
+      return Response.json({ success: true, data: { industry_id: iid, enabled: Boolean(payload.enabled), disabled_ids: next } });
+    }
     const extPatch = route.match(/^hr\/external-links\/([^/]+)$/);
     if (extPatch) {
       const lid = extPatch[1];
@@ -894,6 +936,15 @@ export function demoResponse(path, options = {}) {
   }
 
   if (method === "DELETE") {
+    const unsaveJobMatch = route.match(/^candidate\/saved-jobs\/([^/]+)$/);
+    if (unsaveJobMatch) {
+      const jid = String(unsaveJobMatch[1]);
+      const key = "aiia-saved-jobs-v1";
+      const cur = typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem(key) || "[]") : [];
+      const next = cur.filter((x) => String(x) !== jid);
+      if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(next));
+      return Response.json({ success: true, data: { saved: false, job_posting_id: jid, job_ids: next, total: next.length } });
+    }
     const extDel = route.match(/^hr\/external-links\/([^/]+)$/);
     if (extDel) {
       const lid = extDel[1];
@@ -980,6 +1031,36 @@ export function demoResponse(path, options = {}) {
   const search = (url.searchParams.get("search") || "").toLowerCase();
 
   const entries = {
+    "auth/methods": {
+      google_oauth_redirect: "/v1_0/auth/login/google",
+      google_id_token_login: "/v1_0/auth/google/login",
+      refresh_token: "/v1_0/auth/refresh",
+      logout: "/v1_0/auth/logout",
+      jwks: "/v1_0/auth/jwks",
+      google_configured: true,
+      db_connected: false,
+      mode: "demo_adapter",
+    },
+    "candidate/saved-jobs": {
+      job_ids: typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem("aiia-saved-jobs-v1") || "[]") : [],
+      items: [],
+      total: 0,
+    },
+    "candidate/competency-profile":
+      typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem("aiia-competency-profile-v1") || "{}") : {},
+    "hr/email-templates": {
+      items: typeof localStorage !== "undefined" ? JSON.parse(localStorage.getItem("aiia-hr-email-templates-v1") || "[]") : [],
+      total: 0,
+    },
+    "hr/pipeline/stages": { stages: {} },
+    industries: {
+      disabled_ids:
+        typeof localStorage !== "undefined"
+          ? JSON.parse(localStorage.getItem("aiia-admin-disabled-industries-v1") || "[]")
+          : [],
+      updated_at: null,
+      updated_by: null,
+    },
     "user/me": user,
     "user/plans": plans,
     "admin/plans": plans,

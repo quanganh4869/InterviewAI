@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Mic, Save } from "lucide-react";
 import { MainLayout } from "../components/layout";
 import { Button, FeedbackBanner } from "../components/ui";
 import { EXPERIENCE_LEVELS, INDUSTRIES } from "../data/industryTaxonomy";
+import { authedFetch } from "../api/authClient";
 
 const PROFILE_STORAGE_KEY = "aiia-competency-profile-v1";
 
@@ -34,19 +35,62 @@ export default function CandidateCompetencyProfilePage() {
   });
   const [savedNotice, setSavedNotice] = useState(false);
 
+  useEffect(() => {
+    let mounted = true;
+    authedFetch("/v1_0/candidate/competency-profile")
+      .then((res) => {
+        if (!mounted || !res) return;
+        setForm((prev) => ({
+          industryId: res.industry_id || prev.industryId,
+          targetRole: res.target_role ?? prev.targetRole,
+          experienceLevel: res.experience_level || prev.experienceLevel,
+          yearsOfExperience: res.years_of_experience ?? prev.yearsOfExperience,
+          education: res.education ?? prev.education,
+          hardSkills: res.hard_skills ?? prev.hardSkills,
+          softSkills: res.soft_skills ?? prev.softSkills,
+          languages: res.languages || prev.languages,
+          certifications: res.certifications ?? prev.certifications,
+          careerGoal: res.career_goal ?? prev.careerGoal,
+        }));
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const handleChange = (field) => (e) => {
     setSavedNotice(false);
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     try {
       window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(form));
-      setSavedNotice(true);
     } catch {
       // ignore storage quota errors
     }
+    try {
+      await authedFetch("/v1_0/candidate/competency-profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          industry_id: form.industryId,
+          target_role: form.targetRole,
+          experience_level: form.experienceLevel,
+          years_of_experience: form.yearsOfExperience,
+          education: form.education,
+          hard_skills: form.hardSkills,
+          soft_skills: form.softSkills,
+          languages: form.languages,
+          certifications: form.certifications,
+          career_goal: form.careerGoal,
+        }),
+      });
+    } catch {
+      // fallback already cached locally
+    }
+    setSavedNotice(true);
   };
 
   return (

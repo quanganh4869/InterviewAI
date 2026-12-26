@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import json
 import secrets
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from threading import Lock
 from typing import Any
 from urllib.parse import urlparse
+
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 SUPPORTED_PLATFORMS: dict[str, dict[str, Any]] = {
     "facebook": {"label": "Facebook", "domains": ("facebook.com", "fb.com", "fb.watch")},
@@ -48,9 +52,32 @@ def detect_platform_from_url(url: str) -> str:
 
 
 class HrExternalLinksStore:
-    def __init__(self) -> None:
+    def __init__(self, storage_path: Path | None = None, persist: bool = True) -> None:
         self._lock = Lock()
+        self._persist = persist
+        self._storage_path = storage_path or (DEFAULT_DATA_DIR / "hr_external_links.json")
         self._links: list[dict[str, Any]] = []
+        if self._persist:
+            self._load()
+
+    def _load(self) -> None:
+        if not self._storage_path.exists():
+            return
+        try:
+            raw = json.loads(self._storage_path.read_text(encoding="utf-8"))
+            if isinstance(raw, list):
+                self._links = raw
+        except Exception:
+            self._links = []
+
+    def _save(self) -> None:
+        if not self._persist:
+            return
+        self._storage_path.parent.mkdir(parents=True, exist_ok=True)
+        self._storage_path.write_text(
+            json.dumps(self._links, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
 
     def list_links(
         self,
@@ -117,6 +144,7 @@ class HrExternalLinksStore:
         }
         with self._lock:
             self._links.insert(0, record)
+            self._save()
         return dict(record)
 
     def update_link(
@@ -163,6 +191,7 @@ class HrExternalLinksStore:
                 job_segment = f"/viec-lam/{item['job_posting_id']}" if item.get("job_posting_id") else "/luyen-phong-van"
                 item["test_invite_path"] = f"{job_segment}?source={item['platform']}&ref={item['test_invite_token']}"
                 item["updated_at"] = _iso_now()
+                self._save()
                 return dict(item)
         return None
 
@@ -171,6 +200,7 @@ class HrExternalLinksStore:
             for idx, item in enumerate(self._links):
                 if item["id"] == link_id:
                     self._links.pop(idx)
+                    self._save()
                     return True
         return False
 

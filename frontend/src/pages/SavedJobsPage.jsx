@@ -4,6 +4,7 @@ import { ArrowRight, Bookmark, BriefcaseBusiness, MapPin, Trash2 } from "lucide-
 import { MainLayout } from "../components/layout";
 import { Button, EmptyState, Skeleton } from "../components/ui";
 import { fetchPublicJobPostings } from "../api";
+import { authedFetch } from "../api/authClient";
 import { getSavedJobIds, toggleSavedJobId } from "../utils/savedJobsStorage";
 
 export default function SavedJobsPage() {
@@ -14,13 +15,16 @@ export default function SavedJobsPage() {
 
   useEffect(() => {
     let mounted = true;
-    fetchPublicJobPostings({ page: 1, pageSize: 50 })
-      .then((res) => {
+    Promise.all([
+      fetchPublicJobPostings({ page: 1, pageSize: 50 }).catch(() => ({ items: [] })),
+      authedFetch("/v1_0/candidate/saved-jobs").catch(() => null),
+    ])
+      .then(([jobsRes, savedRes]) => {
         if (!mounted) return;
-        setJobs(res?.items || (Array.isArray(res) ? res : []));
-      })
-      .catch(() => {
-        if (mounted) setJobs([]);
+        setJobs(jobsRes?.items || (Array.isArray(jobsRes) ? jobsRes : []));
+        if (Array.isArray(savedRes?.job_ids)) {
+          setSavedIds(savedRes.job_ids.map(String));
+        }
       })
       .finally(() => {
         if (mounted) setIsLoading(false);
@@ -32,9 +36,17 @@ export default function SavedJobsPage() {
 
   const savedJobs = jobs.filter((job) => savedIds.includes(String(job.id)));
 
-  const handleRemove = (jobId) => {
+  const handleRemove = async (jobId) => {
     const res = toggleSavedJobId(jobId);
     setSavedIds(res.ids);
+    try {
+      const apiRes = await authedFetch(`/v1_0/candidate/saved-jobs/${jobId}`, { method: "DELETE" });
+      if (Array.isArray(apiRes?.job_ids)) {
+        setSavedIds(apiRes.job_ids.map(String));
+      }
+    } catch {
+      // keep local state if backend is offline
+    }
   };
 
   return (

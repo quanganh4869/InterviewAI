@@ -39,6 +39,13 @@ export const UserProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(() => {
+    const refreshToken = getRefreshToken();
+    if (getAccessToken()) {
+      authedFetch("/v1_0/auth/logout", {
+        method: "POST",
+        body: JSON.stringify({ refresh_token: refreshToken || null }),
+      }).catch(() => {});
+    }
     logoutSilent();
     window.location.href = "/login";
   }, [logoutSilent]);
@@ -86,7 +93,12 @@ export const UserProvider = ({ children }) => {
             if (payload && typeof payload.exp === 'number') {
               const expMs = payload.exp * 1000;
               if (Date.now() >= expMs) {
-                console.warn("Access token expired. Redirecting to landing page.");
+                if (getRefreshToken()) {
+                  // Trigger silent token refresh instead of prematurely logging the user out
+                  fetchUser();
+                  return;
+                }
+                console.warn("Access token expired with no refresh token. Redirecting to landing page.");
                 logoutToLanding();
                 return;
               }
@@ -101,7 +113,7 @@ export const UserProvider = ({ children }) => {
     checkTokenExpiry();
     const timer = setInterval(checkTokenExpiry, 10000);
     return () => clearInterval(timer);
-  }, [logout, logoutToLanding]);
+  }, [fetchUser, logout, logoutToLanding]);
 
   return (
     <UserContext.Provider value={{ user, setUser, isLoading, fetchUser, logout, logoutToLanding }}>

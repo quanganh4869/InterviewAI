@@ -74,7 +74,17 @@ function withAuthHeader(options = {}, token = getAuthTokenOrThrow()) {
 export async function authedRawFetch(path, options = {}) {
   if (demoEnabled) return demoResponse(path, options);
   const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
-  let response = await fetch(url, withAuthHeader(options));
+  let response;
+  try {
+    response = await fetch(url, withAuthHeader(options));
+  } catch (networkErr) {
+    const err = new Error(
+      "Không thể kết nối tới máy chủ Backend. Vui lòng kiểm tra kết nối mạng hoặc trạng thái dịch vụ."
+    );
+    err.isNetworkError = true;
+    err.cause = networkErr;
+    throw err;
+  }
 
   if (response.status !== 401) {
     return response;

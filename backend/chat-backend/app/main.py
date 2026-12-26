@@ -19,17 +19,21 @@ def create_app(skip_auth: bool = False) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # startup logic
-        # add more startup logic here
-
-        # check database connection
         session = Database.get_sessionmaker()
         try:
             async with session() as conn:
                 await conn.execute(text("SELECT 1"))
+            app.state.db_connected = True
             log.info("✅ Database connected successfully")
         except Exception as e:
+            app.state.db_connected = False
             log.error(f"❌ Database connection failed: {e}")
-            raise e
+            if configuration.ENVIRONMENT in ["production", "staging"]:
+                raise e
+            log.warning(
+                "⚠️ Continuing startup in degraded mode (db_connected=False) because ENVIRONMENT=%s",
+                configuration.ENVIRONMENT,
+            )
 
         # Check AI keys configuration
         if configuration.OPENAI_API_KEY:
@@ -50,12 +54,9 @@ def create_app(skip_auth: bool = False) -> FastAPI:
         lifespan=lifespan,
         dependencies=[],
     )
+    app.state.db_connected = False
     app.include_router(router)
     register_middlewares(app)
-
-    @app.get("/health")
-    async def health_check():
-        return {"status": "healthy"}
 
     return app
 
@@ -63,10 +64,22 @@ def create_app(skip_auth: bool = False) -> FastAPI:
 def register_middlewares(app: FastAPI):
     env = configuration.ENVIRONMENT
     if env in ["production", "staging"]:
-        # TODO: add security middlewares
+        # Security middlewares hook for production/staging
         pass
 
-    # CORS must handle browser preflight (OPTIONS) before route/auth checks.
+    # Starlette executes middlewares in LIFO order (last added = outermost).
+    # Desired runtime execution order (request -> response):
+    #   1. CORSMiddleware (outermost: handles OPTIONS preflight & ensures CORS headers on 401/403/503/500)
+    #   2. OpsTelemetryMiddleware (enforces IP blocking 403, Maintenance 503, records latency & logs)
+    #   3. RawContextMiddleware (initializes starlette_context before JWTAuthMiddleware sets current user)
+    #   4. AuthenticationMiddleware (validates JWT Bearer token & attaches request.user)
+    app.add_middleware(
+        AuthenticationMiddleware,
+        backend=JWTAuthMiddleware(),
+        on_error=JWTAuthMiddleware.auth_exception_handler,
+    )
+    app.add_middleware(RawContextMiddleware)
+    app.add_middleware(OpsTelemetryMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=configuration.BACKEND_CORS_ORIGINS,
@@ -74,15 +87,6 @@ def register_middlewares(app: FastAPI):
         allow_headers=["*"],
         expose_headers=["*"],
     )
-
-    app.add_middleware(
-        AuthenticationMiddleware,
-        backend=JWTAuthMiddleware(),
-        on_error=JWTAuthMiddleware.auth_exception_handler,
-    )
-
-    app.add_middleware(RawContextMiddleware)
-    app.add_middleware(OpsTelemetryMiddleware)
 
 
 def load_rsa_private_key() -> bytes:

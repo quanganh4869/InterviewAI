@@ -18,7 +18,7 @@ def test_detect_platform_from_url_recognizes_major_recruitment_channels():
 
 
 def test_hr_external_links_crud_and_validation():
-    store = HrExternalLinksStore()
+    store = HrExternalLinksStore(persist=False)
 
     with pytest.raises(ValueError, match="URL hợp lệ"):
         store.create_link(

@@ -346,7 +346,7 @@ class OpsTelemetryStore:
             self._maintenance["updated_by"] = actor
             snapshot = dict(self._maintenance)
 
-        if announcement_active is True and enabled is None:
+        if announcement_active is True and not snapshot["enabled"]:
             action_name = "announce_maintenance"
         elif announcement_active is False and enabled is None:
             action_name = "clear_maintenance_announcement"

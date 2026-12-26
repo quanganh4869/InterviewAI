@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Copy, Mail, RotateCcw, Save } from "lucide-react";
 import { MainLayout } from "../components/layout";
 import { Button, FeedbackBanner } from "../components/ui";
+import { authedFetch } from "../api/authClient";
 
 const STORAGE_KEY = "aiia-hr-email-templates-v1";
 
@@ -43,23 +44,57 @@ export default function HrEmailTemplatesPage() {
 
   const active = templates.find((t) => t.id === selectedId) || templates[0];
 
+  useEffect(() => {
+    let mounted = true;
+    authedFetch("/v1_0/hr/email-templates")
+      .then((res) => {
+        if (!mounted || !Array.isArray(res?.items) || !res.items.length) return;
+        setTemplates(res.items);
+        setSelectedId((prev) => (res.items.some((t) => t.id === prev) ? prev : res.items[0].id));
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const updateActive = (patch) => {
     setNotice("");
     setTemplates((prev) => prev.map((t) => (t.id === active.id ? { ...t, ...patch } : t)));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(templates));
-      setNotice("Đã lưu mẫu email tuyển dụng.");
     } catch {
       // ignore
     }
+    try {
+      await authedFetch(`/v1_0/hr/email-templates/${encodeURIComponent(active.id)}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: active.name,
+          subject: active.subject,
+          body: active.body,
+        }),
+      });
+    } catch {
+      // fallback already cached locally
+    }
+    setNotice("Đã lưu mẫu email tuyển dụng.");
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     setTemplates(DEFAULT_TEMPLATES);
     window.localStorage.removeItem(STORAGE_KEY);
+    try {
+      const res = await authedFetch("/v1_0/hr/email-templates/reset", { method: "POST" });
+      if (Array.isArray(res?.items) && res.items.length) {
+        setTemplates(res.items);
+      }
+    } catch {
+      // fallback already reset locally
+    }
     setNotice("Đã khôi phục mẫu email mặc định.");
   };
 
