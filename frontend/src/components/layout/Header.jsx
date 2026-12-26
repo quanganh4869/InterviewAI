@@ -36,6 +36,7 @@ function getPageTitle(location, role) {
   if (location.pathname === "/admin/interviews") return "Phiên phỏng vấn";
   if (location.pathname === "/admin/plans") return "Gói dịch vụ";
   if (location.pathname === "/hr/pipeline") return "Quy trình tuyển dụng";
+  if (location.pathname === "/hr/external-links") return "Liên kết bài đăng tuyển dụng";
   if (location.pathname === "/hr/email-templates") return "Mẫu email tuyển dụng";
   if (location.pathname === "/viec-lam") return "Tìm việc làm";
   if (location.pathname === "/viec-lam-da-luu") return "Việc làm đã lưu";

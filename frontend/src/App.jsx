@@ -31,6 +31,7 @@ import SavedJobsPage from "./pages/SavedJobsPage";
 import CandidateCompetencyProfilePage from "./pages/CandidateCompetencyProfilePage";
 import HrPipelinePage from "./pages/HrPipelinePage";
 import HrEmailTemplatesPage from "./pages/HrEmailTemplatesPage";
+import HrExternalLinksPage from "./pages/HrExternalLinksPage";
 import AdminIndustriesPage from "./pages/AdminIndustriesPage";
 import AdminObservabilityPage from "./pages/AdminObservabilityPage";
 import AdminIpSecurityPage from "./pages/AdminIpSecurityPage";
@@ -316,6 +317,14 @@ export default function App() {
             element={
               <RequireAuth allowedRoles={["hr"]}>
                 <HrPipelinePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/hr/external-links"
+            element={
+              <RequireAuth allowedRoles={["hr"]}>
+                <HrExternalLinksPage />
               </RequireAuth>
             }
           />

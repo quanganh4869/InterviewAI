@@ -10,6 +10,7 @@ import {
   Kanban,
   Layers,
   LayoutDashboard,
+  Link2,
   Mail,
   ScrollText,
   Settings,
@@ -104,6 +105,7 @@ export const NAVIGATION_REGISTRY = {
       collapsible: true,
       items: [
         { path: "/dashboard?screen=profileCv", label: "Tin tuyển dụng & JD", icon: FileText, keywords: ["jd", "job posting"] },
+        { path: "/hr/external-links", label: "Liên kết bài đăng", icon: Link2, keywords: ["facebook", "linkedin", "itviec", "topcv", "link test", "social"] },
         { path: "/dashboard?screen=insights", label: "Ứng viên", icon: UsersRound, keywords: ["candidates", "ho so"] },
         { path: "/hr/pipeline", label: "Quy trình tuyển dụng", icon: Kanban, keywords: ["pipeline", "kanban", "giai doan"] },
       ],

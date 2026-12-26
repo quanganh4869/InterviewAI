@@ -438,6 +438,76 @@ const demoOps = {
   ],
 };
 
+const EXTERNAL_LINKS_STORAGE_KEY = "interviewai_hr_external_links";
+const PLATFORM_LABELS = {
+  facebook: "Facebook",
+  linkedin: "LinkedIn",
+  itviec: "ITviec",
+  topcv: "TopCV",
+  vietnamworks: "VietnamWorks",
+  careerviet: "CareerViet",
+  other: "Kênh khác",
+};
+
+function loadDemoExternalLinks() {
+  const seed = [
+    {
+      id: "ext-demo-1",
+      job_posting_id: jobs[2]?.id || 3,
+      job_posting_title: jobs[2]?.title || "Frontend Developer",
+      platform: "itviec",
+      platform_label: "ITviec",
+      post_url: "https://itviec.com/it-jobs/frontend-developer-orbit-tech",
+      post_title: "Tin tuyển Frontend Developer trên ITviec",
+      auto_send_test_link: true,
+      auto_reply_template:
+        "Chào bạn, cảm ơn bạn đã quan tâm vị trí {{job_title}}. Bạn vui lòng thực hiện bài phỏng vấn AI tại: {{test_link}}",
+      test_invite_token: "itv8x9a2",
+      test_invite_path: `/viec-lam/${jobs[2]?.id || 3}?source=itviec&ref=itv8x9a2`,
+      status: "active",
+      created_by: "hr@example.test",
+      created_at: date(1),
+      updated_at: date(1),
+    },
+    {
+      id: "ext-demo-2",
+      job_posting_id: jobs[0]?.id || 1,
+      job_posting_title: jobs[0]?.title || "Chuyên viên Kinh doanh B2B",
+      platform: "facebook",
+      platform_label: "Facebook",
+      post_url: "https://www.facebook.com/groups/vieclamb2b/posts/1029384756",
+      post_title: "Bài tuyển Sales B2B — Group Việc làm TP.HCM",
+      auto_send_test_link: true,
+      auto_reply_template:
+        "Chào bạn, cảm ơn bạn đã quan tâm vị trí {{job_title}}. Mời bạn làm bài phỏng vấn đánh giá năng lực tại: {{test_link}}",
+      test_invite_token: "fb4k2m9p",
+      test_invite_path: `/viec-lam/${jobs[0]?.id || 1}?source=facebook&ref=fb4k2m9p`,
+      status: "active",
+      created_by: "hr@example.test",
+      created_at: date(2),
+      updated_at: date(2),
+    },
+  ];
+  if (typeof localStorage === "undefined") return seed;
+  try {
+    const raw = localStorage.getItem(EXTERNAL_LINKS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : seed;
+  } catch {
+    return seed;
+  }
+}
+
+function saveDemoExternalLinks(items) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(EXTERNAL_LINKS_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+let demoExternalLinks = loadDemoExternalLinks();
+
 function parseBody(body) {
   if (!body) return {};
   if (typeof FormData !== "undefined" && body instanceof FormData) {
@@ -752,10 +822,87 @@ export function demoResponse(path, options = {}) {
       return Response.json({ success: true, data: session });
     }
 
+    if (route === "hr/external-links") {
+      const postUrl = String(payload.post_url || "").trim();
+      if (!postUrl.startsWith("http://") && !postUrl.startsWith("https://")) {
+        return fail("Đường dẫn bài đăng phải bắt đầu bằng http:// hoặc https://", 400);
+      }
+      const platform = PLATFORM_LABELS[payload.platform] ? payload.platform : "other";
+      const token = Math.random().toString(36).slice(2, 10);
+      const jobId = payload.job_posting_id ? Number(payload.job_posting_id) : null;
+      const now = new Date().toISOString();
+      const record = {
+        id: `ext-${token}`,
+        job_posting_id: jobId,
+        job_posting_title: String(payload.job_posting_title || "Vị trí tuyển dụng"),
+        platform,
+        platform_label: PLATFORM_LABELS[platform],
+        post_url: postUrl,
+        post_title: String(payload.post_title || "").trim() || `Bài đăng ${PLATFORM_LABELS[platform]}`,
+        auto_send_test_link: payload.auto_send_test_link !== false,
+        auto_reply_template:
+          String(payload.auto_reply_template || "").trim() ||
+          "Chào bạn, cảm ơn bạn đã quan tâm vị trí {{job_title}}. Bạn vui lòng thực hiện bài phỏng vấn AI tại: {{test_link}}",
+        test_invite_token: token,
+        test_invite_path: `${jobId ? `/viec-lam/${jobId}` : "/luyen-phong-van"}?source=${platform}&ref=${token}`,
+        status: "active",
+        created_by: user.email,
+        created_at: now,
+        updated_at: now,
+      };
+      demoExternalLinks = [record, ...demoExternalLinks];
+      saveDemoExternalLinks(demoExternalLinks);
+      return Response.json({ success: true, data: record });
+    }
+
     return fail("Thao tác này hiện chỉ hỗ trợ ở chế độ kết nối máy chủ thật.");
   }
 
+  if (method === "PATCH") {
+    const extPatch = route.match(/^hr\/external-links\/([^/]+)$/);
+    if (extPatch) {
+      const lid = extPatch[1];
+      const idx = demoExternalLinks.findIndex((item) => item.id === lid);
+      if (idx < 0) return fail("Không tìm thấy liên kết bài đăng.", 404);
+      const existing = demoExternalLinks[idx];
+      const nextPlatform =
+        payload.platform && PLATFORM_LABELS[payload.platform] ? payload.platform : existing.platform;
+      const nextJobId =
+        payload.job_posting_id !== undefined ? (payload.job_posting_id ? Number(payload.job_posting_id) : null) : existing.job_posting_id;
+      const updated = {
+        ...existing,
+        job_posting_id: nextJobId,
+        job_posting_title: payload.job_posting_title ?? existing.job_posting_title,
+        platform: nextPlatform,
+        platform_label: PLATFORM_LABELS[nextPlatform],
+        post_url: payload.post_url ?? existing.post_url,
+        post_title: payload.post_title ?? existing.post_title,
+        auto_send_test_link:
+          payload.auto_send_test_link !== undefined
+            ? Boolean(payload.auto_send_test_link)
+            : existing.auto_send_test_link,
+        auto_reply_template: payload.auto_reply_template ?? existing.auto_reply_template,
+        status: payload.status ?? existing.status,
+        test_invite_path: `${nextJobId ? `/viec-lam/${nextJobId}` : "/luyen-phong-van"}?source=${nextPlatform}&ref=${existing.test_invite_token}`,
+        updated_at: new Date().toISOString(),
+      };
+      demoExternalLinks[idx] = updated;
+      saveDemoExternalLinks(demoExternalLinks);
+      return Response.json({ success: true, data: updated });
+    }
+    return fail("Thao tác cập nhật này hiện chỉ hỗ trợ ở máy chủ thật.");
+  }
+
   if (method === "DELETE") {
+    const extDel = route.match(/^hr\/external-links\/([^/]+)$/);
+    if (extDel) {
+      const lid = extDel[1];
+      const idx = demoExternalLinks.findIndex((item) => item.id === lid);
+      if (idx < 0) return fail("Không tìm thấy liên kết bài đăng.", 404);
+      demoExternalLinks.splice(idx, 1);
+      saveDemoExternalLinks(demoExternalLinks);
+      return Response.json({ success: true, data: { deleted: true, link_id: lid } });
+    }
     const userLogSingleDel = route.match(/^admin\/ops\/users\/([^/]+)\/logs\/([^/]+)$/);
     if (userLogSingleDel) {
       const [, uid, logId] = userLogSingleDel;
@@ -855,6 +1002,11 @@ export function demoResponse(path, options = {}) {
     "interview-sessions/my": page(sessions.filter((s) => s.candidate_user_id === user.id)),
     "job-postings/public": page(jobs),
     "job-postings/hr": page(jobs),
+    "hr/external-links": {
+      items: demoExternalLinks,
+      total: demoExternalLinks.length,
+      platforms: Object.entries(PLATFORM_LABELS).map(([key, label]) => ({ key, label })),
+    },
     "cv-jd-analysis/history": page(analyses),
     notifications: page([]),
     "admin/ops/maintenance/status": {

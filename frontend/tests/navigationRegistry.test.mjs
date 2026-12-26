@@ -33,6 +33,7 @@ test("Role-based search strictly isolates routes across Candidate, HR, and Admin
   const hrItems = searchNavigationForRole("HR", "");
   assert.ok(hrItems.every((i) => !i.path.startsWith("/admin") && i.path !== "/luyen-phong-van"));
   assert.ok(hrItems.some((i) => i.path === "/hr/pipeline"));
+  assert.ok(hrItems.some((i) => i.path === "/hr/external-links"));
   assert.ok(hrItems.some((i) => i.path === "/hr/email-templates"));
 
   const adminItems = searchNavigationForRole("admin", "");
