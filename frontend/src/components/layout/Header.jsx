@@ -30,6 +30,7 @@ function getPageTitle(location, role) {
   if (location.pathname === "/admin/documents") return "Tài liệu CV & JD";
   if (location.pathname === "/admin/industries") return "Danh mục ngành nghề";
   if (location.pathname === "/admin/observability") return "Giám sát API & Tài nguyên";
+  if (location.pathname === "/admin/ai-engine") return "InterviewLM — AI Administration Center";
   if (location.pathname === "/admin/security/ips") return "Quản lý IP & Truy cập";
   if (location.pathname === "/admin/logs") return "Log Explorer";
   if (location.pathname === "/admin/audit-logs") return "Nhật ký quản trị (Audit)";

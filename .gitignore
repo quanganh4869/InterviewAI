@@ -1,9 +1,25 @@
-# Scope repository to the main project folder
+# Project directories
 /*
 !/.gitignore
 !/README.md
-!/ai-interview-assistant/
+!/frontend/
+!/backend/
+!/dev.py
+!/docs/
+!/.agents/
+/.agents/*
+!/.agents/workflows/
+/.agents/workflows/*
+!/.agents/workflows/datn.md
+/docs/Figma/
+/docs/*.drawio
+/docs/*.docx
+/docs/scratch/
+/docs/scripts/assemble_report.py
+/backend/.pre-commit-cache/
+**/pytest-cache-files-*/
 !/AI/
+!/interviewlm/
 
 # OS / editor
 .DS_Store

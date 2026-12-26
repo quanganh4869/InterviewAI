@@ -855,6 +855,47 @@ export function demoResponse(path, options = {}) {
       return Response.json({ success: true, data: record });
     }
 
+    if (route === "admin/ai-engine/evaluation/run") {
+      return Response.json({
+        success: true,
+        data: {
+          evaluated_at: new Date().toISOString(),
+          note: "Chế độ Demo Frontend — kết nối Backend thật để chạy Evaluation Suite thực tế.",
+          gates: {
+            json_schema_validity: 100.0,
+            golden_score_mae: 8.4,
+            max_question_similarity: 0.24,
+            demographic_bias_delta: 0.0,
+            prompt_injection_resisted: true,
+            eval_gate_passed: true,
+            security_gate_passed: true,
+          },
+          golden_details: [],
+        },
+      });
+    }
+
+    if (route === "admin/ai-engine/training/jobs") {
+      return Response.json({
+        success: true,
+        data: {
+          job_id: `train_${Math.random().toString(36).slice(2, 10)}`,
+          status: "blocked_preflight",
+          config: payload,
+          blockers: ["Đang ở chế độ Demo Frontend — cần kết nối GPU host (>=16GB VRAM) để chạy QLoRA."],
+          cli_command_for_gpu_host: "python -m interviewlm.scripts.run_qlora_training --base-model Qwen/Qwen3-8B",
+        },
+      });
+    }
+
+    if (route === "admin/ai-engine/cache/invalidate") {
+      return Response.json({ success: true, data: { namespace: payload.namespace, removed_keys: 0 } });
+    }
+
+    if (route === "admin/ai-engine/models/promote" || route === "admin/ai-engine/models/rollback") {
+      return Response.json({ success: true, data: { model_id: payload.model_id || "qwen3-8b-base" } });
+    }
+
     if (route === "auth/logout") {
       return Response.json({ success: true, data: { revoked_sessions: 1 } });
     }
@@ -1097,6 +1138,44 @@ export function demoResponse(path, options = {}) {
       scheduled_start: demoOps.maintenance.scheduled_start,
       scheduled_end: demoOps.maintenance.scheduled_end,
       updated_at: demoOps.maintenance.updated_at,
+    },
+    "admin/ai-engine/overview": {
+      inference: {
+        provider: "demo_adapter",
+        is_mock: true,
+        base_model_id: "Qwen/Qwen3-8B",
+        circuit_breaker: "closed",
+      },
+      telemetry: { total_ai_requests: 0, p95_latency_ms: 0, error_rate_percent: 0 },
+      cache: { redis_status: "disabled", l1_active_keys: 0, hit_rate_percent: 0, hits: 0, misses: 0, evictions: 0, namespaces: {} },
+      queues: { backend_mode: "demo_adapter", counts: { queued: 0, running: 0, completed: 0, failed: 0, dlq: 0 } },
+      models: {
+        active_deployment: { model_id: "qwen3-8b-base", version: "base-untrained", provider: "demo_adapter", is_mock: true },
+        models: [
+          { model_id: "qwen3-8b-base", hf_repo: "Qwen/Qwen3-8B", license: "Apache-2.0", quantization: "nf4-4bit-qlora-ready", training_status: "base_pretrained_only" },
+          { model_id: "qwen3-14b-base", hf_repo: "Qwen/Qwen3-14B", license: "Apache-2.0", quantization: "nf4-4bit-qlora-ready", training_status: "base_pretrained_only" },
+        ],
+        adapters: [
+          { adapter_id: "lora-cv-analysis", task: "cv_analysis", status: "not_trained_yet" },
+          { adapter_id: "lora-question-gen", task: "question_generation", status: "not_trained_yet" },
+          { adapter_id: "lora-answer-eval", task: "answer_evaluation", status: "not_trained_yet" },
+          { adapter_id: "lora-adaptive-interview", task: "adaptive_plan", status: "not_trained_yet" },
+        ],
+        deployment_history: [],
+      },
+      datasets: { dataset_version: "v1.0.0", total_samples: 5, splits: { train: 3, validation: 1, test: 1 }, items: [] },
+      training: {
+        hardware: {
+          eligible_for_qlora_8b: false,
+          gpu_name: "Demo Browser (No GPU)",
+          vram_total_gb: 0,
+          blockers: ["Đang chạy Frontend Demo Adapter — hãy kết nối Backend thật trên GPU Host (>=16GB VRAM) để fine-tune Qwen3-8B."],
+        },
+        jobs: [],
+      },
+      prompts: [],
+      rubrics: [],
+      knowledge_base: { documents: [] },
     },
     "admin/ops/overview": {
       window: url.searchParams.get("window") || "1h",

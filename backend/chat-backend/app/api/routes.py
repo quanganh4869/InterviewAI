@@ -10,6 +10,7 @@ from api.hr_external_links_api import router as hr_external_links_router
 from api.hr_workspace_api import router as hr_workspace_router
 from api.industry_api import router as industry_router
 from api.interview_session_api import router as interview_session_router
+from api.interviewlm_bridge_api import router as interviewlm_bridge_router
 from api.job_posting_api import router as job_posting_router
 from api.notification_api import router as notification_router
 from api.oauth_api import router as oauth_router
@@ -23,6 +24,7 @@ router.include_router(oauth_router, prefix="/auth", tags=["OAuth"])
 router.include_router(user_router, prefix="/user", tags=["User"])
 router.include_router(admin_router, prefix="/admin", tags=["Admin"])
 router.include_router(admin_ops_router, prefix="/admin/ops", tags=["Admin Operations"])
+router.include_router(interviewlm_bridge_router, prefix="/admin/ai-engine", tags=["InterviewLM AI Engine"])
 router.include_router(assistant_router, prefix="/assistant", tags=["Assistant"])
 router.include_router(
     cv_jd_analysis_router,

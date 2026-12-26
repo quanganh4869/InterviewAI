@@ -3,6 +3,7 @@ import {
   Bookmark,
   BriefcaseBusiness,
   ClipboardList,
+  Cpu,
   FileText,
   FolderKanban,
   HelpCircle,
@@ -144,6 +145,7 @@ export const NAVIGATION_REGISTRY = {
       title: "Giám sát & Nhật ký",
       collapsible: true,
       items: [
+        { path: "/admin/ai-engine", label: "InterviewLM AI Center", icon: Cpu, keywords: ["ai", "llm", "qwen", "qlora", "training", "dataset", "rag", "cache", "eval"] },
         { path: "/admin/observability", label: "Giám sát API & Tài nguyên", icon: Activity, keywords: ["api", "latency", "cpu", "ram", "maintenance", "flags"] },
         { path: "/admin/logs", label: "Log Explorer", icon: ScrollText, keywords: ["logs", "request id", "error", "trace"] },
       ],

@@ -34,6 +34,7 @@ import HrEmailTemplatesPage from "./pages/HrEmailTemplatesPage";
 import HrExternalLinksPage from "./pages/HrExternalLinksPage";
 import AdminIndustriesPage from "./pages/AdminIndustriesPage";
 import AdminObservabilityPage from "./pages/AdminObservabilityPage";
+import AdminAiEnginePage from "./pages/AdminAiEnginePage";
 import AdminIpSecurityPage from "./pages/AdminIpSecurityPage";
 import AdminLogExplorerPage from "./pages/AdminLogExplorerPage";
 import AdminAuditLogsPage from "./pages/AdminAuditLogsPage";
@@ -285,6 +286,14 @@ export default function App() {
             element={
               <RequireAuth allowedRoles={["admin"]}>
                 <AdminObservabilityPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/ai-engine"
+            element={
+              <RequireAuth allowedRoles={["admin"]}>
+                <AdminAiEnginePage />
               </RequireAuth>
             }
           />
